@@ -2,7 +2,7 @@
 -- All tables have Row Level Security ON with no public policies: the browser never talks to the
 -- database directly. The Next.js server uses the service-role key and checks admin sessions itself.
 
-create extension if not exists pgcrypto;
+create extension if not exists pgcrypto with schema extensions;
 
 -- ---------- settings (single row of JSON, edited in Admin → Settings / Homepage / Shipping) ----------
 create table if not exists settings (
@@ -112,6 +112,7 @@ create table if not exists customer_addresses (
   house text, street text, landmark text, city text, state text, pin text,
   created_at timestamptz not null default now()
 );
+create index if not exists addr_customer_idx on customer_addresses (customer_id);
 
 -- ---------- coupons ----------
 create table if not exists coupons (
@@ -150,7 +151,7 @@ create sequence if not exists order_number_seq start 1001;
 create table if not exists orders (
   id uuid primary key default gen_random_uuid(),
   number text not null unique default ('SHF' || nextval('order_number_seq')),
-  token text not null default encode(gen_random_bytes(16), 'hex'),
+  token text not null default encode(extensions.gen_random_bytes(16), 'hex'),
   idem_key text unique,
   customer_id uuid references customers (id) on delete set null,
   name text not null,
@@ -174,6 +175,7 @@ create table if not exists orders (
 );
 create index if not exists orders_created_idx on orders (created_at desc);
 create index if not exists orders_phone_idx on orders (phone);
+create index if not exists orders_customer_idx on orders (customer_id);
 
 create table if not exists order_items (
   id uuid primary key default gen_random_uuid(),
@@ -188,6 +190,8 @@ create table if not exists order_items (
   total numeric(10,2) not null
 );
 create index if not exists order_items_order_idx on order_items (order_id);
+create index if not exists order_items_product_idx on order_items (product_id);
+create index if not exists order_items_variant_idx on order_items (variant_id);
 
 create table if not exists order_events (
   id uuid primary key default gen_random_uuid(),
@@ -197,6 +201,7 @@ create table if not exists order_events (
   actor text,
   created_at timestamptz not null default now()
 );
+create index if not exists order_events_order_idx on order_events (order_id);
 
 create table if not exists payment_transactions (
   id uuid primary key default gen_random_uuid(),
@@ -274,6 +279,7 @@ create table if not exists banners (
 
 -- simple rate limiting for public forms / checkout
 create table if not exists rate_hits (
+  id bigint generated always as identity primary key,
   key text not null,
   at timestamptz not null default now()
 );
@@ -286,7 +292,8 @@ begin
   foreach t in array array['settings','admin_users','categories','products','product_variants','gallery_albums','gallery_items',
     'customers','customer_addresses','coupons','delivery_rules','orders','order_items','order_events','payment_transactions',
     'testimonials','newsletter_subscribers','enquiries','pages','banners','rate_hits'] loop
-    execute format('alter table %I enable row level security', t);
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from anon, authenticated', t);
   end loop;
 end $$;
 
@@ -320,6 +327,6 @@ revoke all on function apply_order_stock(uuid) from public, anon, authenticated;
 revoke all on function restore_order_stock(uuid) from public, anon, authenticated;
 
 -- ---------- storage bucket for uploaded photos & videos (public read) ----------
-insert into storage.buckets (id, name, public, file_size_limit)
-values ('media', 'media', true, 104857600)
-on conflict (id) do update set public = true, file_size_limit = 104857600;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('media', 'media', true, 104857600, array['image/jpeg','image/png','image/webp','image/gif','image/avif','video/mp4','video/webm','video/quicktime'])
+on conflict (id) do update set public = true, file_size_limit = 104857600, allowed_mime_types = excluded.allowed_mime_types;
