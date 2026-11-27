@@ -15,7 +15,8 @@ export default async function Home() {
   const wa = (name: string) => waLink(s, `Hi ${biz.name}, I would like to order ${name}`);
   const best = (products.filter((p) => p.best_seller).length ? products.filter((p) => p.best_seller) : products).slice(0, 8);
   const fresh = [...products].filter((p) => p.new_arrival).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 8);
-  const floats = best.slice(0, 2);
+  // same as the prototype: first best seller, then the first best seller from another category
+  const floats = best.length ? [best[0], best.find((p) => p.category_id !== best[0].category_id) || best[1]].filter(Boolean) : [];
   const heroImages = banners.length ? banners.map((b: any) => ({ src: b.image, alt: b.title || h.hero_alt })) : [{ src: h.hero_image, alt: h.hero_alt }];
   const banner = banners[0] as any;
 
@@ -73,7 +74,7 @@ export default async function Home() {
     ),
     gallery: gallery.length > 0 && (
       <section className="sec" id="gallery" key="gallery"><div className="wrap">
-        <div className="sec-head"><h2>Inside our kitchen</h2><Link className="link" href="/gallery">See all</Link></div>
+        <div className="sec-head"><h2>Inside our kitchen</h2></div>
         <Gallery items={gallery.slice(0, 6) as any} />
       </div></section>
     ),
@@ -93,7 +94,6 @@ export default async function Home() {
           <p className="lead rise d2">{banner?.subtitle || h.hero_sub}</p>
           <div className="ctas rise d3">
             <Link className="btn primary" href={banner?.cta_url || '/shop'}>{banner?.cta_text || 'Shop now'}</Link>
-            <Link className="btn ghost" href="/#categories">Explore our products</Link>
             <a className="btn wa" href={waLink(s, `Hi ${biz.name}, I'd like to place an order`)}><ChatIcon />WhatsApp</a>
           </div>
         </div>

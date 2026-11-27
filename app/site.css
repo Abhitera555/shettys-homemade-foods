@@ -400,7 +400,6 @@ p{margin:0}
 
 /* ---------- full-site additions ---------- */
 .hero-main{position:relative}
-.hero .ctas{flex-wrap:wrap}
 .filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 6px}
 .filters select{height:42px;border-radius:21px;border:1.5px solid var(--line);background:var(--card);padding:0 14px;font:inherit;font-size:14px;color:var(--brown)}
 .chk{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:500;cursor:pointer}
