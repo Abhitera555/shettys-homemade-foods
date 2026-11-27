@@ -1,0 +1,93 @@
+import 'server-only';
+import { cache } from 'react';
+import { db } from './db';
+import { dbConfigured } from './env';
+
+export const DEFAULT_SETTINGS = {
+  business: {
+    name: "Shetty's Homemade Foods",
+    tagline: 'Rooted in Tradition. Made with Love.',
+    phone: '+91 82973 82940',
+    whatsapp: '918297382940',
+    email: '',
+    instagram: '',
+    facebook: '',
+    address: '',
+    hours: '',
+    gst: '',
+    logo: '/img/logo.webp',
+    announcement: ['Freshly prepared in small batches every week', 'Order on WhatsApp: +91 82973 82940', 'Homemade laddus, pickles & masalas'],
+  },
+  home: {
+    hero_eyebrow: 'Rooted in Tradition. Made with Love.',
+    hero_title: 'A little taste of home, made with a whole lot of love.',
+    hero_sub: 'Discover the authentic taste of homemade goodness, crafted with traditional recipes, natural ingredients and a whole lot of love.',
+    hero_image: '/stock/1695568180842-1fcf31187dd6.jpg',
+    hero_alt: 'Golden laddus beside a lit diya',
+    story_title: 'Every bite tells a story of tradition, care and love.',
+    story_body: "At Shetty's Homemade Foods, food is more than something we eat – it is a memory, a tradition and an expression of love. We prepare every product with care, using thoughtfully selected ingredients and authentic methods.\n\nOur goal is simple – to bring the comfort and flavour of homemade food into every home.",
+    story_image: '/stock/1728910156510-77488f19b152.jpg',
+    why: [
+      { t: 'Homemade with love', d: 'Cooked in a home kitchen, never a factory line.' },
+      { t: 'Traditional recipes', d: 'Methods handed down through the family.' },
+      { t: 'Quality ingredients', d: 'Jaggery, ghee and seeds we use at our own table.' },
+      { t: 'Freshly prepared', d: 'Small batches, made close to dispatch.' },
+      { t: 'Carefully packed', d: 'Sealed, cushioned and labelled with care.' },
+    ],
+    newsletter_title: 'Hear when a fresh batch is ready',
+    newsletter_sub: 'Seasonal laddus, festival sweets and new recipes, once or twice a month.',
+    sections: [
+      { key: 'categories', on: true },
+      { key: 'best', on: true },
+      { key: 'new', on: true },
+      { key: 'story', on: true },
+      { key: 'why', on: true },
+      { key: 'testimonials', on: true },
+      { key: 'gallery', on: true },
+      { key: 'newsletter', on: true },
+    ],
+  },
+  shipping: {
+    fee: 60,
+    free_above: 499,
+    cod_enabled: true,
+    cod_max: 3000,
+    deliver_everywhere: true,
+    prep_text: 'Prepared fresh and dispatched within 2–3 days.',
+    default_eta: '3–6 working days',
+  },
+  payments: { razorpay_enabled: true },
+  seo: {
+    title: "Shetty's Homemade Foods — Homemade laddus, pickles & masalas",
+    description: 'Laddus, pickles, masalas and snacks made in a home kitchen with traditional recipes and natural ingredients. Delivered across India.',
+    og_image: '/img/laddu-coconut.webp',
+  },
+  footer: { about: 'Rooted in Tradition. Made with Love.' },
+};
+export type Settings = typeof DEFAULT_SETTINGS;
+
+function merge(base: any, over: any): any {
+  if (Array.isArray(base)) return Array.isArray(over) ? over : base;
+  if (base && typeof base === 'object') {
+    const out: any = { ...base };
+    for (const k of Object.keys(over || {})) out[k] = k in base ? merge(base[k], over[k]) : over[k];
+    return out;
+  }
+  return over === undefined || over === null ? base : over;
+}
+
+export const getSettings = cache(async (): Promise<Settings> => {
+  if (!dbConfigured()) return DEFAULT_SETTINGS;
+  const { data } = await db().from('settings').select('data').eq('id', 1).maybeSingle();
+  return merge(DEFAULT_SETTINGS, data?.data || {});
+});
+
+export async function saveSettingsSection(section: keyof Settings, value: any) {
+  const { data } = await db().from('settings').select('data').eq('id', 1).maybeSingle();
+  const next = { ...(data?.data || {}), [section]: value };
+  const { error } = await db().from('settings').upsert({ id: 1, data: next, updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
+}
+
+export const waLink = (s: Settings, text: string) =>
+  `https://wa.me/${String(s.business.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;

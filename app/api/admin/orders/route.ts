@@ -1,0 +1,24 @@
+import { adminApi } from '@/lib/auth';
+import { db } from '@/lib/db';
+import { ok, fail, handle } from '@/lib/http';
+export const dynamic = 'force-dynamic';
+export const GET = handle(async (req) => {
+  const a = await adminApi('orders'); if (a instanceof Response) return a;
+  const u = new URL(req.url);
+  const per = 30, page = Math.max(0, Number(u.searchParams.get('page')) || 0);
+  let q = db().from('orders').select('id,number,name,phone,city,pin,total,status,payment_status,payment_method,created_at', { count: 'exact' });
+  const t = (u.searchParams.get('q') || '').trim().replace(/[%,()]/g, ' ');
+  if (t) q = q.or(`number.ilike.%${t}%,name.ilike.%${t}%,phone.ilike.%${t}%,email.ilike.%${t}%,pin.ilike.%${t}%`);
+  const st = u.searchParams.get('status');
+  if (st === 'open') q = q.in('status', ['order_placed', 'payment_confirmed', 'processing', 'preparing', 'ready', 'shipped', 'out_for_delivery']);
+  else if (st) q = q.eq('status', st);
+  const pay = u.searchParams.get('pay'); if (pay) q = q.eq('payment_status', pay);
+  const from = u.searchParams.get('from'), to = u.searchParams.get('to');
+  if (from) q = q.gte('created_at', new Date(from + 'T00:00:00+05:30').toISOString());
+  if (to) q = q.lte('created_at', new Date(to + 'T23:59:59+05:30').toISOString());
+  const sort = u.searchParams.get('sort') || 'new';
+  q = sort === 'old' ? q.order('created_at', { ascending: true }) : sort === 'high' ? q.order('total', { ascending: false }) : q.order('created_at', { ascending: false });
+  const { data, count, error } = await q.range(page * per, page * per + per - 1);
+  if (error) return fail(error.message, 500);
+  return ok({ rows: data, count, per });
+});
