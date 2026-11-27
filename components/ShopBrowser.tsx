@@ -56,11 +56,7 @@ export function ShopBrowser({ products, categories, whatsapp, bizName }: { produ
           <button key={c.slug} type="button" className={'chip' + (cat === c.slug ? ' on' : '')} aria-pressed={cat === c.slug} onClick={() => setCat(c.slug)}>{c.name} <small>{counts(c.slug)}</small></button>
         ))}
       </div>
-      <div className="filters" role="group" aria-label="Filters">
-        <label><span className="sr">Price</span><select value={price} onChange={(e) => setPrice(e.target.value)}>{PRICES.map((p) => <option key={p[0]} value={p[0]}>{p[1]}</option>)}</select></label>
-        <label className="chk"><input type="checkbox" checked={stockOnly} onChange={(e) => setStockOnly(e.target.checked)} /> In stock only</label>
-      </div>
-      <p className="count">{list.length} product{list.length === 1 ? '' : 's'}{catName ? ` in ${catName}` : ''}</p>
+      {(cat !== 'all' || q) && <p className="count">{list.length} product{list.length === 1 ? '' : 's'}{catName ? ` in ${catName}` : ''}</p>}
       {list.length ? (
         <div className="grid">{list.map((p) => <ProductCard key={p.id} p={p} wa={waHref(whatsapp, `Hi ${bizName}, I would like to order ${p.name}`)} />)}</div>
       ) : (
