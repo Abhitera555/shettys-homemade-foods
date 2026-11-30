@@ -29,9 +29,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, []);
-  const save = useCallback((next: CartLine[]) => {
-    setLines(next);
-    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
+  // every change works from the latest cart, so quick taps on several buttons are all kept
+  const update = useCallback((fn: (cur: CartLine[]) => CartLine[]) => {
+    setLines((cur) => {
+      const next = fn(cur);
+      try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
+      return next;
+    });
   }, []);
   const toast = useCallback((m: React.ReactNode) => {
     setMsg(m); clearTimeout(timer.current); timer.current = setTimeout(() => setMsg(null), 3400);
@@ -41,15 +45,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     lines, ready,
     count: lines.reduce((n, l) => n + l.qty, 0),
     add: (l, qty = 1) => {
-      const cur = lines.find((x) => x.variant_id === l.variant_id);
-      const next = cur ? lines.map((x) => (x.variant_id === l.variant_id ? { ...x, ...l, qty: Math.min(20, x.qty + qty) } : x)) : [...lines, { ...l, qty: Math.min(20, qty) }];
-      save(next);
+      update((lines) => {
+        const cur = lines.find((x) => x.variant_id === l.variant_id);
+        return cur ? lines.map((x) => (x.variant_id === l.variant_id ? { ...x, ...l, qty: Math.min(20, x.qty + qty) } : x)) : [...lines, { ...l, qty: Math.min(20, qty) }];
+      });
       toast(<><b>Added:</b> {qty} × {l.name} ({l.label}) <a href="/cart">View cart</a></>);
     },
-    setQty: (id, qty) => save(qty <= 0 ? lines.filter((x) => x.variant_id !== id) : lines.map((x) => (x.variant_id === id ? { ...x, qty: Math.min(20, qty) } : x))),
-    remove: (id) => save(lines.filter((x) => x.variant_id !== id)),
-    replace: save,
-    clear: () => save([]),
+    setQty: (id, qty) => update((lines) => (qty <= 0 ? lines.filter((x) => x.variant_id !== id) : lines.map((x) => (x.variant_id === id ? { ...x, qty: Math.min(20, qty) } : x)))),
+    remove: (id) => update((lines) => lines.filter((x) => x.variant_id !== id)),
+    replace: (next) => update(() => next),
+    clear: () => update(() => []),
     toast,
   };
   return (

@@ -10,7 +10,7 @@ export function AddButton({ line }: { line: Omit<CartLine, 'qty'> }) {
   const qty = ready ? lines.find((l) => l.variant_id === line.variant_id)?.qty || 0 : 0;
   const added = qty > 0 || flash;
   return (
-    <button type="button" className={'add' + (added ? ' done' : '')}
+    <button type="button" className={'add' + (added ? ' added' : '')}
       aria-label={added ? `${line.name} added to cart${qty > 1 ? `, ${qty} in cart` : ''}. Tap to add one more.` : `Add ${line.name} to cart`}
       onClick={() => { add(line, 1); setFlash(true); setTimeout(() => setFlash(false), 1400); }}>
       {added ? <>Added ✓{qty > 1 ? <small> ×{qty}</small> : null}</> : 'Add to cart'}
