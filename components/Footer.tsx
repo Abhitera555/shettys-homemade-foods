@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Settings, waLink } from '@/lib/settings';
-import { ChatIcon } from './icons';
+import { Fab } from './Fab';
 
 export function Footer({ s, categories, pages }: { s: Settings; categories: { name: string; slug: string }[]; pages: { slug: string; title: string }[] }) {
   const b = s.business;
@@ -28,7 +28,7 @@ export function Footer({ s, categories, pages }: { s: Settings; categories: { na
         </div>
         <div className="bot"><span>© {new Date().getFullYear()} {b.name}{b.gst ? ` · GSTIN ${b.gst}` : ''}</span></div>
       </div></footer>
-      <a className="fab" href={waLink(s, `Hi ${b.name}, I have a question`)} aria-label="Chat with us on WhatsApp" title="Chat with us on WhatsApp"><ChatIcon size={26} /></a>
+      <Fab href={waLink(s, `Hi ${b.name}, I have a question`)} />
     </>
   );
 }

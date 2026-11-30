@@ -27,7 +27,8 @@ const FIELDS: [string, string, string, string, boolean, boolean][] = [
 
 function validate(f: any) {
   const e: Record<string, string> = {};
-  FIELDS.forEach(([k, l, , , req]) => { if (req && !String(f[k] || '').trim()) e[k] = `Enter your ${l.toLowerCase().replace(/ \(.*\)/, '')}.`; });
+  const MSG: Record<string, string> = { name: 'Enter your full name.', phone: 'Enter your mobile number.', house: 'Enter your house or flat number.', street: 'Enter your street and area.', pin: 'Enter your 6-digit PIN code.', city: 'Enter your city or district.', state: 'Enter your state.' };
+  FIELDS.forEach(([k, , , , req]) => { if (req && !String(f[k] || '').trim()) e[k] = MSG[k] || 'This is required.'; });
   if (f.phone && !/^(\+?91[\s-]?)?[6-9]\d{9}$/.test(String(f.phone).replace(/\s/g, ''))) e.phone = 'Enter a 10-digit Indian mobile number.';
   if (f.pin && !/^[1-9]\d{5}$/.test(String(f.pin).trim())) e.pin = 'PIN code has 6 digits.';
   if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(f.email).trim())) e.email = 'Enter a valid email, like name@example.com.';
@@ -76,6 +77,7 @@ export function CheckoutFlow({ start, whatsapp, bizName, testMode }: { start: St
     if (!/^[1-9]\d{5}$/.test(pin)) { setPinInfo(null); return; }
     if (pinInfo?.pin === pin) return;
     let live = true;
+    setPinInfo({ pin: '', ok: true, text: 'Finding your city…' });
     fetch('/api/pincode?pin=' + pin).then((r) => r.json()).then((r) => {
       if (!live) return;
       if (r.ok) {
@@ -150,7 +152,7 @@ export function CheckoutFlow({ start, whatsapp, bizName, testMode }: { start: St
       <div className="row"><span>Subtotal ({q.lines.reduce((n: number, l: any) => n + l.qty, 0)} items)</span><span>{R(q.subtotal)}</span></div>
       {q.discount > 0 && <div className="row disc"><span>Discount</span><span>−{R(q.discount)}</span></div>}
       <div className="row"><span>Delivery{q.delivery_info.pin ? ` to ${q.delivery_info.pin}` : ''}</span><span>{q.delivery ? R(q.delivery) : 'Free'}</span></div>
-      {q.delivery_info.message && <p className="note">{q.delivery_info.message}{q.delivery_info.pin && !q.delivery_info.blocked ? ` Arrives in ${q.delivery_info.eta}.` : ''}</p>}
+      {q.delivery_info.message && <p className="note">{String(q.delivery_info.message || '').replace(/\.$/, '')}{q.delivery_info.message ? '.' : ''}{q.delivery_info.pin && !q.delivery_info.blocked ? ` Estimated delivery: ${q.delivery_info.eta}.` : ''}</p>}
       <div className="row tot"><span>Total</span><span>{R(q.total)}</span></div>
       {cta}
     </aside>
@@ -244,7 +246,7 @@ export function CheckoutFlow({ start, whatsapp, bizName, testMode }: { start: St
                 <input name={k} type={type} autoComplete={ac} inputMode={k === 'phone' || k === 'pin' ? 'numeric' : undefined} value={form[k] || ''}
                   onChange={(e) => setForm({ ...form, [k]: e.target.value })} aria-invalid={errs[k] ? true : undefined} maxLength={k === 'pin' ? 6 : k === 'instructions' ? 300 : 120} />
                 {errs[k] && <em>{errs[k]}</em>}
-                {k === 'pin' && !errs.pin && pinInfo?.text && <small className={pinInfo.ok ? 'pinok' : 'pinbad'}>{pinInfo.ok ? '✓ ' : ''}{pinInfo.text}</small>}
+                {k === 'pin' && !errs.pin && pinInfo?.text && <small className={!pinInfo.pin ? 'pinwait' : pinInfo.ok ? 'pinok' : 'pinbad'} role="status">{pinInfo.ok && pinInfo.pin ? '✓ ' : ''}{pinInfo.text}</small>}
               </label>
             ))}
           </form>

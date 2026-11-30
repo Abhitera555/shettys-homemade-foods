@@ -439,3 +439,4 @@ p{margin:0}
 .pays .payoff{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:14px;border:1.5px dashed var(--line);opacity:.75;text-align:left}
 .pays .payoff .dot{flex:0 0 20px;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);margin-top:2px}
 .pays .payoff b{display:block}.pays .payoff small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.df .fl small.pinwait{color:var(--muted);font-size:13px}
