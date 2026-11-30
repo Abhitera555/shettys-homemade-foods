@@ -6,17 +6,25 @@ function inline(s: string) {
     .replace(/\*(.+?)\*/g, '<em>$1</em>')
     .replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/|mailto:|tel:)[^)\s]+)\)/g, '<a href="$2">$1</a>');
 }
-export function markdown(src: string) {
+export function markdown(src: string): string {
+  const out: string[] = [];
   const blocks = String(src || '').replace(/\r/g, '').split(/\n{2,}/);
-  return blocks.map((b) => {
-    const t = b.trim();
-    if (!t) return '';
-    const h = t.match(/^(#{1,3})\s+(.*)$/);
-    if (h && !t.includes('\n')) { const n = Math.min(4, h[1].length + 1); return `<h${n}>${inline(h[2])}</h${n}>`; }
-    const lines = t.split('\n');
-    if (lines.every((l) => /^\s*[-*]\s+/.test(l))) return '<ul>' + lines.map((l) => `<li>${inline(l.replace(/^\s*[-*]\s+/, ''))}</li>`).join('') + '</ul>';
-    if (lines.every((l) => /^\s*\d+[.)]\s+/.test(l))) return '<ol>' + lines.map((l) => `<li>${inline(l.replace(/^\s*\d+[.)]\s+/, ''))}</li>`).join('') + '</ol>';
-    if (h) { const n = Math.min(4, h[1].length + 1); return `<h${n}>${inline(h[2])}</h${n}><p>${lines.slice(1).map(inline).join('<br>')}</p>`; }
-    return `<p>${lines.map(inline).join('<br>')}</p>`;
-  }).join('\n');
+  for (const b of blocks) {
+    let lines = b.split('\n').filter((l) => l.trim() !== '');
+    while (lines.length) {
+      const h = lines[0].match(/^\s*(#{1,3})\s+(.*)$/);
+      if (h) { const n = Math.max(2, Math.min(4, h[1].length)); out.push(`<h${n}>${inline(h[2])}</h${n}>`); lines = lines.slice(1); continue; }
+      if (/^\s*[-*]\s+/.test(lines[0])) {
+        const items: string[] = []; while (lines.length && /^\s*[-*]\s+/.test(lines[0])) items.push(lines.shift()!.replace(/^\s*[-*]\s+/, ''));
+        out.push('<ul>' + items.map((i) => `<li>${inline(i)}</li>`).join('') + '</ul>'); continue;
+      }
+      if (/^\s*\d+[.)]\s+/.test(lines[0])) {
+        const items: string[] = []; while (lines.length && /^\s*\d+[.)]\s+/.test(lines[0])) items.push(lines.shift()!.replace(/^\s*\d+[.)]\s+/, ''));
+        out.push('<ol>' + items.map((i) => `<li>${inline(i)}</li>`).join('') + '</ol>'); continue;
+      }
+      const para: string[] = []; while (lines.length && !/^\s*(#{1,3}\s|[-*]\s|\d+[.)]\s)/.test(lines[0])) para.push(lines.shift()!);
+      out.push(`<p>${para.map(inline).join('<br>')}</p>`);
+    }
+  }
+  return out.join('\n');
 }
