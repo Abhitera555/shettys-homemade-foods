@@ -35,7 +35,14 @@ export function tokens(s: Settings): Record<string, string> {
 
 export function fill(text: string, s: Settings) {
   const t = tokens(s);
-  return String(text || '').replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (m, k) => (k in t ? t[k] : m));
+  let src = String(text || '');
+  // Numbers the business adds later: hide any mention until they are filled in.
+  if (!s.business.fssai) {
+    src = src.replace(/^[-*]\s*[^\n]*\{\{\s*fssai\s*\}\}[^\n]*\n?/gm, '')          // whole list item
+             .replace(/FSSAI Lic\. No\.?\s*\{\{\s*fssai\s*\}\}\.?\s*(·\s*)?/g, ''); // inline mention
+  }
+  if (!s.business.gst) src = src.replace(/^[-*]\s*[^\n]*\{\{\s*gst\s*\}\}[^\n]*\n?/gm, '');
+  return src.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (m, k) => (k in t ? t[k] : m));
 }
 
 /** What still has to be filled in before applying for Razorpay live mode. */
