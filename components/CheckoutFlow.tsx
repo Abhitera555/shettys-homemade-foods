@@ -19,8 +19,8 @@ const FIELDS: [string, string, string, string, boolean, boolean][] = [
   ['house', 'House / flat / apartment', 'text', 'address-line1', true, true],
   ['street', 'Street and area', 'text', 'address-line2', true, true],
   ['landmark', 'Landmark (optional)', 'text', 'off', false, true],
-  ['city', 'City', 'text', 'address-level2', true, false],
-  ['pin', 'PIN code', 'text', 'postal-code', true, false],
+  ['pin', 'PIN code', 'text', 'postal-code', true, true],
+  ['city', 'City / district', 'text', 'address-level2', true, false],
   ['state', 'State', 'text', 'address-level1', true, false],
   ['instructions', 'Delivery instructions (optional)', 'text', 'off', false, true],
 ];
@@ -50,7 +50,9 @@ export function CheckoutFlow({ start, whatsapp, bizName, testMode }: { start: St
   const [loading, setLoading] = useState(true);
   const [coupon, setCoupon] = useState('');
   const [couponInput, setCouponInput] = useState('');
-  const [form, setForm] = useState<any>({ state: 'Karnataka' });
+  const [form, setForm] = useState<any>({});
+  const [pinInfo, setPinInfo] = useState<{ pin: string; ok: boolean; text: string } | null>(null);
+  const auto = useRef<{ city?: string; state?: string }>({});
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [pay, setPay] = useState<'razorpay' | 'cod'>('razorpay');
   const [busy, setBusy] = useState(false);
@@ -61,6 +63,35 @@ export function CheckoutFlow({ start, whatsapp, bizName, testMode }: { start: St
 
   useEffect(() => { try { const s = JSON.parse(localStorage.getItem('shf_addr') || 'null'); if (s) setForm((f: any) => ({ ...f, ...s })); const c = sessionStorage.getItem('shf_coupon'); if (c) { setCoupon(c); setCouponInput(c); } } catch {} }, []);
   useEffect(() => { idem.current = ''; }, [key, coupon, pay]); // any change = new checkout attempt
+
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  }, [step]);
+
+  // PIN code → city and state (India Post data, looked up on our server)
+  useEffect(() => {
+    const pin = String(form.pin || '').trim();
+    if (!/^[1-9]\d{5}$/.test(pin)) { setPinInfo(null); return; }
+    if (pinInfo?.pin === pin) return;
+    let live = true;
+    fetch('/api/pincode?pin=' + pin).then((r) => r.json()).then((r) => {
+      if (!live) return;
+      if (r.ok) {
+        setForm((f: any) => {
+          const n = { ...f };
+          if (!f.city || f.city === auto.current.city) n.city = r.city;
+          if (!f.state || f.state === auto.current.state) n.state = r.state;
+          return n;
+        });
+        auto.current = { city: r.city, state: r.state };
+        setErrs((e) => { const x = { ...e }; delete x.pin; delete x.city; delete x.state; return x; });
+        setPinInfo({ pin, ok: true, text: `${r.city}, ${r.state}` });
+      } else setPinInfo({ pin, ok: false, text: r.notFound ? 'We couldn’t find this PIN code. Please check it, or type your city and state.' : '' });
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [form.pin]); // eslint-disable-line
 
   const refresh = useCallback(async () => {
     if (!cart.ready) return;
@@ -195,7 +226,7 @@ export function CheckoutFlow({ start, whatsapp, bizName, testMode }: { start: St
           <Link className="link back" href="/shop">← Continue shopping</Link>
         </div>
         {summary(<>
-          <button type="button" className="btn primary big" disabled={q.problems.length > 0} onClick={() => { setStep('details'); window.scrollTo(0, 0); }}>Checkout · {R(q.total)}</button>
+          <button type="button" className="btn primary big" disabled={q.problems.length > 0} onClick={() => setStep('details')}>Checkout · {R(q.total)}</button>
           <a className="btn wa big" href={waOrder}>Send this order on WhatsApp</a>
         </>)}
       </div></>
@@ -213,6 +244,7 @@ export function CheckoutFlow({ start, whatsapp, bizName, testMode }: { start: St
                 <input name={k} type={type} autoComplete={ac} inputMode={k === 'phone' || k === 'pin' ? 'numeric' : undefined} value={form[k] || ''}
                   onChange={(e) => setForm({ ...form, [k]: e.target.value })} aria-invalid={errs[k] ? true : undefined} maxLength={k === 'pin' ? 6 : k === 'instructions' ? 300 : 120} />
                 {errs[k] && <em>{errs[k]}</em>}
+                {k === 'pin' && !errs.pin && pinInfo?.text && <small className={pinInfo.ok ? 'pinok' : 'pinbad'}>{pinInfo.ok ? '✓ ' : ''}{pinInfo.text}</small>}
               </label>
             ))}
           </form>
@@ -222,7 +254,7 @@ export function CheckoutFlow({ start, whatsapp, bizName, testMode }: { start: St
           const e = validate(form); setErrs(e);
           if (Object.keys(e).length) { setTimeout(() => (document.querySelector('[aria-invalid="true"]') as HTMLElement)?.focus(), 0); return; }
           if (q.delivery_info.blocked) { setErrs({ pin: q.delivery_info.message }); return; }
-          setTopErr(''); setStep('pay'); window.scrollTo(0, 0);
+          setTopErr(''); setStep('pay');
         }}>Continue to payment</button>)}
       </div></>
     );
@@ -238,6 +270,7 @@ export function CheckoutFlow({ start, whatsapp, bizName, testMode }: { start: St
         <p className="psub">Delivering to {form.name}, {form.city} {form.pin} · <button type="button" className="link inl" onClick={() => setStep('details')}>Change</button></p>
         {topErr && <p className="ferr banner" role="alert">{topErr}</p>}
         <div className="pays" role="radiogroup" aria-label="Payment method">
+          {!q.online && q.online_planned && <div className="payoff" aria-disabled="true"><span className="dot" /><span><b>Pay online</b><small>UPI, cards and net banking are being set up. Please choose cash on delivery for now.</small></span></div>}
           {options.filter((o) => o[3]).map(([k, t, d]) => (
             <button type="button" role="radio" key={k} aria-checked={pay === k} onClick={() => setPay(k)}><span className="dot" /><span><b>{t}</b><small>{d}</small></span></button>
           ))}

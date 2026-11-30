@@ -9,13 +9,15 @@ const R = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN');
 const stockLabel = (s: number) => (s <= 0 ? 'Sold out' : s <= LOW_STOCK ? `Only ${s} left` : 'In stock');
 
 export function ProductView({ p, whatsapp, bizName, shippingText }: { p: Product; whatsapp: string; bizName: string; shippingText: string }) {
-  const { add } = useCart();
+  const { add, lines, ready } = useCart();
+  const [flash, setFlash] = useState(false);
   const first = Math.max(0, p.variants.findIndex((v) => v.stock > 0));
   const [vi, setVi] = useState(first);
   const [q, setQ] = useState(1);
   const [img, setImg] = useState(0);
   const [open, setOpen] = useState(0);
   const v = p.variants[vi];
+  const inCart = ready ? lines.find((l) => l.variant_id === v.id)?.qty || 0 : 0;
   const out = v.stock <= 0, allOut = p.variants.every((x) => x.stock <= 0);
   const maxQ = Math.max(1, Math.min(10, v.stock));
   const info: [string, string | null][] = [
@@ -54,11 +56,12 @@ export function ProductView({ p, whatsapp, bizName, shippingText }: { p: Product
               <span aria-live="polite">{q}</span>
               <button type="button" aria-label="Increase quantity" disabled={q >= maxQ} onClick={() => setQ(q + 1)}>+</button>
             </div>
-            <button type="button" className="btn primary big" disabled={out} onClick={() => { add({ variant_id: v.id, name: p.name, slug: p.slug, image: p.images[0], label: v.label, price: v.price }, q); setQ(1); }}>
-              {out ? 'This size is sold out' : `Add to cart · ${R(v.price * q)}`}
+            <button type="button" className={'btn big ' + (flash ? 'added' : 'primary')} disabled={out} onClick={() => { add({ variant_id: v.id, name: p.name, slug: p.slug, image: p.images[0], label: v.label, price: v.price }, q); setQ(1); setFlash(true); setTimeout(() => setFlash(false), 1600); }}>
+              {out ? 'This size is sold out' : flash ? 'Added to cart ✓' : `Add to cart · ${R(v.price * q)}`}
             </button>
           </div>
         )}
+        {inCart > 0 && <p className="incart" role="status">✓ {inCart} × {v.label} in your cart · <a href="/cart">View cart</a></p>}
         <a className="btn wa big" href={wa}><ChatIcon size={20} />Order this on WhatsApp</a>
         <div className="acc">
           {info.map(([t, d], i) => (
