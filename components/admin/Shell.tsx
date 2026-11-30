@@ -20,9 +20,10 @@ export function Shell({ children, name, email, counts }: { children: React.React
   const cur = (h: string) => (h === '/admin' ? path === '/admin' : path === h || path.startsWith(h + '/'));
   const title = NAV.flatMap((g) => g[1]).find((i) => cur(i[0]))?.[1] || 'Admin';
   return (
-    <UIProvider>
-      <div className="adm">
-        <aside className={'side' + (open ? ' open' : '')} aria-label="Admin navigation" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
+    <div className="adm">
+      <UIProvider>
+        {open && <button type="button" className="scrim" aria-label="Close menu" onClick={() => setOpen(false)} />}
+        <aside className={'side' + (open ? ' open' : '')} aria-label="Admin navigation">
           <Link href="/admin" className="brand"><img src="/img/logo.webp" alt="" /><span><b>Shetty&apos;s</b><small>Admin</small></span></Link>
           <nav>
             {NAV.map(([g, items]) => (
@@ -43,7 +44,7 @@ export function Shell({ children, name, email, counts }: { children: React.React
           </div>
           <div className="content">{children}</div>
         </div>
-      </div>
-    </UIProvider>
+      </UIProvider>
+    </div>
   );
 }
