@@ -3,6 +3,9 @@ import type { Metadata } from 'next';
 import { db } from '@/lib/db';
 import { markdown } from '@/lib/markdown';
 import { dbConfigured } from '@/lib/env';
+import { getSettings } from '@/lib/settings';
+import { fill } from '@/lib/policy';
+import { dateIN } from '@/lib/format';
 
 type P = { params: Promise<{ slug: string }> };
 async function load(slug: string) {
@@ -17,10 +20,13 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 export default async function CmsPage({ params }: P) {
   const p = await load((await params).slug);
   if (!p) notFound();
+  const s = await getSettings();
+  const legal = !['about', 'faq'].includes(p.slug);
   return (
     <main className="wrap narrow prose">
       <h1 className="ph1">{p.title}</h1>
-      <div dangerouslySetInnerHTML={{ __html: markdown(p.body) }} />
+      {legal && <p className="updated">Last updated {dateIN(p.updated_at)}</p>}
+      <div dangerouslySetInnerHTML={{ __html: markdown(fill(p.body, s)) }} />
     </main>
   );
 }

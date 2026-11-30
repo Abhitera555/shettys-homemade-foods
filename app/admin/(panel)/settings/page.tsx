@@ -6,16 +6,23 @@ export default function General() {
       <h1 className="h">General settings</h1>
       <p className="hsub">Business details shown in the header, footer, contact page and invoices.</p>
       <SettingsForm section="business" title="Business details" fields={[
-        { k: 'name', label: 'Business name', type: 'text' },
+        { k: 'name', label: 'Shop name (brand)', type: 'text' },
+        { k: 'legal_name', label: 'Registered business name', type: 'text', hint: 'Exactly as on your PAN, GST or FSSAI certificate, e.g. the proprietor’s name. Razorpay checks this.' },
         { k: 'tagline', label: 'Tagline', type: 'text' },
         { k: 'phone', label: 'Phone number', type: 'text', placeholder: '+91 82973 82940' },
         { k: 'whatsapp', label: 'WhatsApp number', type: 'text', hint: 'With country code, e.g. 918297382940.' },
         { k: 'email', label: 'Email', type: 'text' },
         { k: 'hours', label: 'Business hours', type: 'text', placeholder: 'Mon–Sat, 9 am – 7 pm' },
-        { k: 'address', label: 'Address or delivery location', type: 'text', wide: true },
+        { k: 'address', label: 'Full business address', type: 'text', wide: true, hint: 'Door no., street, area, city, PIN. Shown on the Contact page, invoices and policies (required by Razorpay and consumer law).' },
+        { k: 'fssai', label: 'FSSAI licence / registration number', type: 'text', hint: '14 digits. Must be shown on the website and invoices for selling food.' },
         { k: 'instagram', label: 'Instagram link', type: 'text', placeholder: 'https://instagram.com/…' },
         { k: 'facebook', label: 'Facebook link', type: 'text' },
         { k: 'gst', label: 'GSTIN (if registered)', type: 'text', hint: 'Printed on invoices.' },
+        { k: 'jurisdiction', label: 'City for legal matters', type: 'text', hint: 'Used in the Terms (courts of this city). Usually where the business is registered.' },
+        { k: 'grievance_name', label: 'Grievance officer name', type: 'text', hint: 'Required by the Consumer Protection (E-Commerce) Rules. Can be the owner.' },
+        { k: 'grievance_designation', label: 'Grievance officer designation', type: 'text' },
+        { k: 'grievance_email', label: 'Grievance officer email', type: 'text', hint: 'Leave empty to use the business email.' },
+        { k: 'grievance_phone', label: 'Grievance officer phone', type: 'text', hint: 'Leave empty to use the business phone.' },
         { k: 'logo', label: 'Logo', type: 'image' },
       ]}>
         {(v, set) => (

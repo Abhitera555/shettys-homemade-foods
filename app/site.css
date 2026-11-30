@@ -440,3 +440,9 @@ p{margin:0}
 .pays .payoff .dot{flex:0 0 20px;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);margin-top:2px}
 .pays .payoff b{display:block}.pays .payoff small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 .df .fl small.pinwait{color:var(--muted);font-size:13px}
+.ft .bot.legal{flex-direction:column;align-items:flex-start;gap:4px;font-size:13px}
+.biz{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:14px 0 6px;background:var(--card);border-radius:16px;padding:16px;font-size:15px}
+.biz dt{color:var(--muted);font-weight:600}.biz dd{margin:0}.biz a{color:var(--orange);text-decoration:underline}.biz small{color:var(--muted)}
+.griev{margin-top:28px}.griev p{color:var(--muted)}
+.prose .updated{color:var(--muted);font-size:14px;margin:-6px 0 18px}
+.sum .agree{font-size:12.5px;line-height:1.5;color:var(--muted);margin:10px 0 0;text-align:center}.sum .agree a{color:var(--orange);text-decoration:underline}

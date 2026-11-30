@@ -23,10 +23,14 @@ export function Footer({ s, categories, pages }: { s: Settings; categories: { na
             )}
           </div>
           <div><h4>Shop</h4><Link href="/shop">All products</Link>{categories.slice(0, 6).map((c) => <Link key={c.slug} href={`/shop?c=${c.slug}`}>{c.name}</Link>)}</div>
-          <div><h4>About</h4><Link href="/about">Our story</Link><Link href="/gallery">Gallery</Link><Link href="/contact">Contact us</Link><Link href="/track">Track your order</Link>{pages.some((p) => p.slug === 'faq') && <Link href="/faq">FAQ</Link>}</div>
+          <div><h4>About</h4><Link href="/about">Our story</Link><Link href="/gallery">Gallery</Link><Link href="/contact">Contact us</Link><Link href="/track">Track your order</Link>{pages.some((p) => p.slug === 'faq') && <Link href="/faq">FAQ</Link>}<Link href="/contact#grievance">Grievance redressal</Link></div>
           <div><h4>Policies</h4>{pages.filter((p) => !['about', 'faq'].includes(p.slug)).map((p) => <Link key={p.slug} href={'/' + p.slug}>{p.title}</Link>)}</div>
         </div>
-        <div className="bot"><span>© {new Date().getFullYear()} {b.name}{b.gst ? ` · GSTIN ${b.gst}` : ''}</span></div>
+        <div className="bot legal">
+          <span>© {new Date().getFullYear()} {b.legal_name && b.legal_name !== b.name ? `${b.legal_name} (${b.name})` : b.name}</span>
+          {b.address && <span>{b.address}</span>}
+          {(b.fssai || b.gst) && <span>{b.fssai ? `FSSAI Lic. No. ${b.fssai}` : ''}{b.fssai && b.gst ? ' · ' : ''}{b.gst ? `GSTIN ${b.gst}` : ''}</span>}
+        </div>
       </div></footer>
       <Fab href={waLink(s, `Hi ${b.name}, I have a question`)} />
     </>

@@ -4,6 +4,8 @@ import { db } from '@/lib/db';
 import { rupee, statusName } from '@/lib/format';
 import { razorpayConfigured, razorpayTestMode } from '@/lib/env';
 import { Bars } from '@/components/admin/Charts';
+import { getSettings } from '@/lib/settings';
+import { readiness } from '@/lib/policy';
 
 export const dynamic = 'force-dynamic';
 export default async function Dashboard() {
@@ -14,12 +16,21 @@ export default async function Dashboard() {
     stats(new Date('2020-01-01').toISOString(), now.toISOString()),
     db().from('order_events').select('note,created_at,actor, order:orders(id,number)').order('created_at', { ascending: false }).limit(8),
   ]);
+  const ready = readiness(await getSettings());
+  const missing = ready.filter((r) => !r[0]);
   const days = Array.from({ length: 30 }, (_, i) => { const d = new Date(from.getTime() + i * 86400000 + 5.5 * 3600000).toISOString().slice(0, 10); return { d, v: s.byDay[d]?.rev || 0 }; });
   return (
     <>
       <h1 className="h">Dashboard</h1><p className="hsub">Last 30 days, with all-time totals underneath.</p>
       {!razorpayConfigured() && <p className="note">Online payments are off: Razorpay keys aren’t set yet. Customers can still order with cash on delivery or WhatsApp. See <Link href="/admin/payments">Payments</Link>.</p>}
       {razorpayConfigured() && razorpayTestMode() && <p className="note">Razorpay is in <b>test mode</b>: no real money is taken. Switch to live keys before launch (<Link href="/admin/payments">Payments</Link>).</p>}
+      {missing.length > 0 && (
+        <section className="card ready"><h2>Before applying for Razorpay live payments</h2>
+          <p className="muted">Razorpay and the consumer rules need these on the website. Add them once in <Link href="/admin/settings">General settings</Link>; the Contact page, footer, invoices and all policy pages update automatically.</p>
+          <ul>{ready.map(([ok, t, h]) => <li key={t} className={ok ? 'ok' : ''}>{ok ? '✓' : '○'} {ok ? t : <Link href={h}>{t}</Link>}</li>)}</ul>
+          <p className="muted">Policy pages to give Razorpay: /about, /contact, /shop (pricing), /terms, /privacy-policy, /refund-policy, /shipping-policy.</p>
+        </section>
+      )}
       <div className="stats">
         <div className="stat"><span>Sales (30 days)</span><b>{rupee(s.revenue)}</b><small>All time {rupee(all.revenue)}</small></div>
         <Link href="/admin/orders" className="stat"><span>Orders (30 days)</span><b>{s.orders}</b><small>All time {all.orders}</small></Link>

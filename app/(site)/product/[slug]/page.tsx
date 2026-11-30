@@ -37,7 +37,8 @@ export default async function ProductPage({ params }: P) {
     <>
       <main className="wrap pdp-wrap">
         <p className="crumb"><Link href="/">Home</Link> / {p.category ? <><Link href={`/shop?c=${p.category.slug}`}>{p.category.name}</Link> / </> : <><Link href="/shop">Shop</Link> / </>}{p.name}</p>
-        <ProductView p={p} whatsapp={s.business.whatsapp} bizName={s.business.name} shippingText={shippingText} />
+        <ProductView p={p} whatsapp={s.business.whatsapp} bizName={s.business.name} shippingText={shippingText}
+          maker={[`Made and packed by: ${s.business.legal_name || s.business.name}${s.business.address ? ', ' + s.business.address : ''}`, s.business.fssai ? `FSSAI Lic. No. ${s.business.fssai}` : '', `Customer care: ${s.business.phone}${s.business.email ? ', ' + s.business.email : ''}`].filter(Boolean).join('\n')} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
       </main>
       {related.length > 0 && (

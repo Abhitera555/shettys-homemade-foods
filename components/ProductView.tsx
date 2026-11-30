@@ -8,7 +8,7 @@ import { waHref } from '@/lib/wa';
 const R = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN');
 const stockLabel = (s: number) => (s <= 0 ? 'Sold out' : s <= LOW_STOCK ? `Only ${s} left` : 'In stock');
 
-export function ProductView({ p, whatsapp, bizName, shippingText }: { p: Product; whatsapp: string; bizName: string; shippingText: string }) {
+export function ProductView({ p, whatsapp, bizName, shippingText, maker }: { p: Product; whatsapp: string; bizName: string; shippingText: string; maker: string }) {
   const { add, lines, ready } = useCart();
   const [flash, setFlash] = useState(false);
   const first = Math.max(0, p.variants.findIndex((v) => v.stock > 0));
@@ -23,6 +23,7 @@ export function ProductView({ p, whatsapp, bizName, shippingText }: { p: Product
   const info: [string, string | null][] = [
     ['Description', p.description || p.short_desc], ['Ingredients', p.ingredients], ['Storage', p.storage],
     ['Best before', p.best_before], ['Shipping', p.shipping_info || shippingText],
+    ['Product information', `Net quantity: ${v.label}\nCountry of origin: India\n${maker}\nPrices include all taxes.`],
   ].filter((x) => x[1]) as any;
   const wa = waHref(whatsapp, `Hi ${bizName}, I would like to order ${p.name} (${v.label}) × ${q}`);
   return (

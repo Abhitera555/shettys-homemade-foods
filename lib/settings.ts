@@ -15,6 +15,13 @@ export const DEFAULT_SETTINGS = {
     address: '',
     hours: '',
     gst: '',
+    legal_name: '',           // registered name (proprietor or company), as on PAN/GST/FSSAI
+    fssai: '',                // 14-digit FSSAI licence/registration number
+    grievance_name: '',
+    grievance_designation: 'Grievance Officer',
+    grievance_email: '',
+    grievance_phone: '',
+    jurisdiction: 'Mangaluru, Karnataka',
     logo: '/img/logo.webp',
     announcement: ['Freshly prepared in small batches every week', 'Order on WhatsApp: +91 82973 82940', 'Free delivery on orders above ₹499', 'Homemade laddus, pickles & masalas'],
   },

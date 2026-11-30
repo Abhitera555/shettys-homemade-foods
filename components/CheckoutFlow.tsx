@@ -281,9 +281,10 @@ export function CheckoutFlow({ start, whatsapp, bizName, testMode }: { start: St
         {pay === 'razorpay' && testMode && <p className="note">Test mode: no real money is taken. Use Razorpay’s test UPI ID success@razorpay or a test card.</p>}
         <button type="button" className="link back" onClick={() => setStep('details')}>← Back to details</button>
       </div>
-      {summary(<button type="button" className="btn primary big" disabled={busy || !options.find((o) => o[0] === pay)?.[3]} onClick={place}>
+      {summary(<><button type="button" className="btn primary big" disabled={busy || !options.find((o) => o[0] === pay)?.[3]} onClick={place}>
         {busy ? 'Please wait…' : pay === 'cod' ? `Place order · ${R(q.total)}` : `Pay ${R(q.total)}`}
-      </button>)}
+      </button>
+        <p className="agree">By placing this order you agree to our <a href="/terms" target="_blank">Terms &amp; conditions</a>, <a href="/refund-policy" target="_blank">Refund &amp; cancellation policy</a>, <a href="/shipping-policy" target="_blank">Shipping policy</a> and <a href="/privacy-policy" target="_blank">Privacy policy</a>.</p></>)}
     </div></>
   );
 }

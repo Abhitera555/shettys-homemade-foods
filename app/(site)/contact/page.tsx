@@ -14,9 +14,27 @@ export default async function Contact() {
         {b.email && <a className="btn ghost" href={'mailto:' + b.email}>{b.email}</a>}
         {b.instagram && <a className="btn ghost" href={b.instagram} target="_blank" rel="noopener">Instagram</a>}
       </div>
-      {(b.address || b.hours) && <p className="psub">{b.address}{b.address && b.hours ? ' · ' : ''}{b.hours}</p>}
+      <dl className="biz">
+        <dt>Business</dt><dd>{b.legal_name && b.legal_name !== b.name ? <>{b.legal_name}<br /><small>trading as {b.name}</small></> : b.name}</dd>
+        {b.address && <><dt>Address</dt><dd>{b.address}</dd></>}
+        <dt>Phone / WhatsApp</dt><dd><a href={'tel:' + b.phone.replace(/\s/g, '')}>{b.phone}</a></dd>
+        {b.email && <><dt>Email</dt><dd><a href={'mailto:' + b.email}>{b.email}</a></dd></>}
+        <dt>Hours</dt><dd>{b.hours || 'Monday to Saturday, 10 am to 6 pm'}</dd>
+        {b.fssai && <><dt>FSSAI Lic. No.</dt><dd>{b.fssai}</dd></>}
+        {b.gst && <><dt>GSTIN</dt><dd>{b.gst}</dd></>}
+      </dl>
       <h2 className="h2s">Send us a message</h2>
       <ContactForm />
+      <section id="grievance" className="griev">
+        <h2 className="h2s">Grievance redressal</h2>
+        <p>If you’re unhappy with an order or how we handled a request, contact our grievance officer. We acknowledge every complaint within 48 hours and resolve it within one month.</p>
+        <dl className="biz">
+          <dt>Name</dt><dd>{b.grievance_name || '—'}</dd>
+          <dt>Designation</dt><dd>{b.grievance_designation || 'Grievance Officer'}</dd>
+          <dt>Email</dt><dd>{(b.grievance_email || b.email) ? <a href={'mailto:' + (b.grievance_email || b.email)}>{b.grievance_email || b.email}</a> : '—'}</dd>
+          <dt>Phone</dt><dd>{b.grievance_phone || b.phone}</dd>
+        </dl>
+      </section>
     </main>
   );
 }

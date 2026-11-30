@@ -20,7 +20,7 @@ export default async function Invoice({ params }: { params: Promise<{ id: string
         @media print{.inv .bar{display:none}.inv{padding:0}body{background:#fff}}`}</style>
       <div className="bar"><PrintButton /></div>
       <div className="top">
-        <div><img src={b.logo} alt="" width={64} height={64} /><h1>{b.name}</h1><p className="muted">{[b.address, b.phone, b.email].filter(Boolean).join(' · ')}{b.gst ? <><br />GSTIN: {b.gst}</> : null}</p></div>
+        <div><img src={b.logo} alt="" width={64} height={64} /><h1>{b.name}</h1><p className="muted">{b.legal_name && b.legal_name !== b.name ? <>{b.legal_name}<br /></> : null}{[b.address, b.phone, b.email].filter(Boolean).join(' · ')}{b.fssai ? <><br />FSSAI Lic. No.: {b.fssai}</> : null}{b.gst ? <><br />GSTIN: {b.gst}</> : null}</p></div>
         <div className="r"><h2 style={{ margin: 0 }}>Invoice</h2><p className="muted">Order {o.number}<br />Date {dateIN(o.created_at)}<br />{o.payment_method === 'cod' ? 'Cash on delivery' : 'Paid online'} · {PAYMENT_STATUS[o.payment_status]}</p></div>
       </div>
       <p><b>Bill to / ship to</b><br />{o.name}, {o.phone}<br />{o.house}, {o.street}{o.landmark ? `, ${o.landmark}` : ''}<br />{o.city} {o.pin}, {o.state}</p>

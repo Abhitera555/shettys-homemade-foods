@@ -189,3 +189,5 @@
 .adm .pageload::before{content:"";width:18px;height:18px;border-radius:50%;border:2.5px solid #E2CDB0;border-top-color:var(--orange);animation:admspin .7s linear infinite}
 @keyframes admspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.adm .pageload::before{animation:none}}
+.adm .ready ul{list-style:none;padding:0;margin:10px 0;display:grid;gap:6px;font-size:14.5px}
+.adm .ready li.ok{color:#1E6B3D}.adm .ready li a{color:var(--orange);text-decoration:underline}
