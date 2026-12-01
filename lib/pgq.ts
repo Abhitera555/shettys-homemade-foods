@@ -65,11 +65,11 @@ function colList(cols: string, alias: string) {
   return splitTop(cols).map((c) => (c === '*' ? `${alias}.*` : `${alias}.${id(c)}`)).join(', ');
 }
 
-type Built = { cols: string; inner: string[] };
+type Built = { cols: string; inner: string[]; ones: Record<string, { target: string; fk: string }> };
 
 function buildSelect(table: string, sel: string): Built {
   const parts = splitTop(sel || '*');
-  const cols: string[] = []; const inner: string[] = [];
+  const cols: string[] = []; const inner: string[] = []; const ones: Built['ones'] = {};
   let n = 0;
   for (const p of parts) {
     const m = p.match(/^(?:([a-z_][a-z0-9_]*):)?([a-z_][a-z0-9_]*)(!inner)?\((.*)\)$/s);
@@ -80,6 +80,7 @@ function buildSelect(table: string, sel: string): Built {
     const one = TO_ONE[table]?.[target];
     const many = TO_MANY[table]?.[target];
     if (one) {
+      ones[name] = { target, fk: one };
       cols.push(`(select row_to_json(${e}x) from (select ${colList(sub, e)} from ${id(target)} ${e} where ${e}."id" = t0.${id(one)}) ${e}x) as ${id(name)}`);
       if (isInner) inner.push(`exists (select 1 from ${id(target)} ${e}i where ${e}i."id" = t0.${id(one)})`);
     } else if (many) {
@@ -88,7 +89,7 @@ function buildSelect(table: string, sel: string): Built {
       if (isInner) inner.push(`exists (select 1 from ${id(target)} ${e}i where ${e}i.${id(many)} = t0."id")`);
     } else throw new Error(`No relation ${table} → ${target}`);
   }
-  return { cols: cols.join(', '), inner };
+  return { cols: cols.join(', '), inner, ones };
 }
 
 type Op = 'select' | 'insert' | 'update' | 'upsert' | 'delete';
@@ -125,7 +126,12 @@ export class Query<T = any> implements PromiseLike<Result<T>> {
   update(vals: any) { this.op = 'update'; this.payload = vals; return this; }
   delete() { this.op = 'delete'; return this; }
 
-  private cmp(col: string, op: string, v: unknown) { this.where.push(`t0.${id(col)} ${op} ${this.p(v)}`); return this; }
+  /** "col" → t0."col"; "embed.col" (a to-one embed in the select) → that row's column. */
+  private ref(col: string) {
+    const m = col.match(/^([a-z_][a-z0-9_]*)\.([a-z_][a-z0-9_]*)$/);
+    return m ? `{{${m[1]}.${m[2]}}}` : `t0.${id(col)}`;
+  }
+  private cmp(col: string, op: string, v: unknown) { this.where.push(`${this.ref(col)} ${op} ${this.p(v)}`); return this; }
   eq(col: string, v: unknown) { return v === null ? this.is(col, null) : this.cmp(col, '=', v); }
   neq(col: string, v: unknown) { return this.cmp(col, '<>', v); }
   gt(col: string, v: unknown) { return this.cmp(col, '>', v); }
@@ -135,13 +141,13 @@ export class Query<T = any> implements PromiseLike<Result<T>> {
   like(col: string, v: string) { return this.cmp(col, 'like', v); }
   ilike(col: string, v: string) { return this.cmp(col, 'ilike', v); }
   in(col: string, vals: unknown[]) {
-    this.where.push(`t0.${id(col)}::text = any(array(select json_array_elements_text(${this.p(JSON.stringify(vals || []))}::json)))`); return this;
+    this.where.push(`${this.ref(col)}::text = any(array(select json_array_elements_text(${this.p(JSON.stringify(vals || []))}::json)))`); return this;
   }
   contains(col: string, vals: unknown[]) {
     this.where.push(`t0.${id(col)}::text[] @> array(select json_array_elements_text(${this.p(JSON.stringify(vals || []))}::json))`); return this;
   }
   is(col: string, v: null | boolean) {
-    this.where.push(`t0.${id(col)} is ${v === null ? 'null' : v ? 'true' : 'false'}`); return this;
+    this.where.push(`${this.ref(col)} is ${v === null ? 'null' : v ? 'true' : 'false'}`); return this;
   }
   match(obj: Record<string, unknown>) { for (const [k, v] of Object.entries(obj)) this.eq(k, v); return this; }
   /** PostgREST-style "col.op.value,col.op.value" joined by OR. */
@@ -183,7 +189,11 @@ export class Query<T = any> implements PromiseLike<Result<T>> {
     const t = id(this.table);
     if (this.op === 'select') {
       const b = buildSelect(this.table, this.sel || '*');
-      const w = this.whereSql(b.inner);
+      const w = this.whereSql(b.inner).replace(/\{\{([a-z_0-9]+)\.([a-z_0-9]+)\}\}/g, (_m, alias: string, c: string) => {
+        const e = b.ones[alias];
+        if (!e) throw new Error(`Filter on ${alias}.${c} needs ${alias} in the select`);
+        return `(select f.${id(c)} from ${id(e.target)} f where f."id" = t0.${id(e.fk)})`;
+      });
       const ord = this.orders.length ? ` order by ${this.orders.join(', ')}` : '';
       const lim = this.lim !== null ? ` limit ${this.lim}` : '';
       const off = this.off !== null ? ` offset ${this.off}` : '';
