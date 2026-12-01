@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { db } from '@/lib/db';
+import { getPage } from '@/lib/catalog';
 import { markdown } from '@/lib/markdown';
 import { dbConfigured } from '@/lib/env';
 import { getSettings } from '@/lib/settings';
@@ -10,8 +10,7 @@ import { dateIN } from '@/lib/format';
 type P = { params: Promise<{ slug: string }> };
 async function load(slug: string) {
   if (!dbConfigured() || !/^[a-z0-9-]+$/.test(slug)) return null;
-  const { data } = await db().from('pages').select('*').eq('slug', slug).eq('published', true).maybeSingle();
-  return data;
+  return getPage(slug);
 }
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const p = await load((await params).slug);

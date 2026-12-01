@@ -6,6 +6,7 @@ import { razorpayConfigured, razorpayTestMode } from '@/lib/env';
 import { Bars } from '@/components/admin/Charts';
 import { getSettings } from '@/lib/settings';
 import { readiness } from '@/lib/policy';
+import { CacheButton } from '@/components/admin/CacheButton';
 
 export const dynamic = 'force-dynamic';
 export default async function Dashboard() {
@@ -55,6 +56,10 @@ export default async function Dashboard() {
           {act.data?.length ? <ul className="timeline">{act.data.map((e: any, i: number) => <li key={i}>{e.order ? <Link href={`/admin/orders/${e.order.id}`}>{e.order.number}</Link> : null}: {e.note}<small>{new Date(e.created_at).toLocaleString('en-IN')} · {e.actor}</small></li>)}</ul> : <p className="muted">Nothing yet.</p>}
         </section>
       </div>
+      <section className="card"><h2>Website cache</h2>
+        <p className="muted" style={{ marginBottom: 10 }}>The shop keeps a copy of products, pages, gallery and settings so it loads fast and uses less database time. Saving in the admin updates it automatically. Use this only if a change made outside the admin isn’t showing.</p>
+        <CacheButton />
+      </section>
     </>
   );
 }

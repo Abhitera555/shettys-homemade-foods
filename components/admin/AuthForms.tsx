@@ -10,16 +10,6 @@ export function LoginForm() {
   const [f, setF] = useState<any>({});
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const [forgot, setForgot] = useState(false);
-  const [sent, setSent] = useState(false);
-  if (forgot) return (
-    <form noValidate onSubmit={async (e) => { e.preventDefault(); setBusy(true); await post('/api/admin/auth/forgot', { email: f.email }); setBusy(false); setSent(true); }}>
-      {sent ? <p className="note">If that email belongs to an admin, a reset link is on its way. Open it on this device.</p> : <>
-        <label className="f"><span>Your admin email</span><input type="email" autoComplete="email" value={f.email || ''} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
-        <button className="b p" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Email me a reset link'}</button></>}
-      <button type="button" className="b g" onClick={() => { setForgot(false); setSent(false); }}>Back to sign in</button>
-    </form>
-  );
   return (
     <form noValidate onSubmit={async (e) => {
       e.preventDefault(); setBusy(true); setErr('');
@@ -30,12 +20,12 @@ export function LoginForm() {
       <label className="f"><span>Password</span><input type="password" autoComplete="current-password" value={f.password || ''} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
       {err && <p className="err" role="alert">{err}</p>}
       <button className="b p" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-      <button type="button" className="b g" onClick={() => setForgot(true)}>Forgot password?</button>
+      <a className="b g" href="/admin/setup">Forgot password?</a>
     </form>
   );
 }
 
-export function SetupForm() {
+export function SetupForm({ reset = false }: { reset?: boolean }) {
   const [f, setF] = useState<any>({});
   const [err, setErr] = useState<any>({});
   const [top, setTop] = useState('');
@@ -50,12 +40,13 @@ export function SetupForm() {
       const r = await post('/api/admin/auth/setup', f);
       if (r.ok) window.location.href = '/admin'; else { setBusy(false); setTop(r.error); setErr(r.fields || {}); }
     }}>
-      {field('code', 'Setup code', 'password', 'off', 'The one-time code from your developer.')}
-      {field('name', 'Your name', 'text', 'name')}
-      {field('email', 'Email', 'email', 'email')}
-      {field('password', 'Choose a password', 'password', 'new-password', 'At least 10 characters.')}
+      {field('code', 'Setup code', 'password', 'off', 'The private code from your developer.')}
+      {!reset && field('name', 'Your name', 'text', 'name')}
+      {field('email', reset ? 'Your admin email' : 'Email', 'email', 'email')}
+      {field('password', reset ? 'New password' : 'Choose a password', 'password', 'new-password', 'At least 10 characters.')}
       {top && <p className="err" role="alert">{top}</p>}
-      <button className="b p" type="submit" disabled={busy}>{busy ? 'Creating…' : 'Create admin account'}</button>
+      <button className="b p" type="submit" disabled={busy}>{busy ? (reset ? 'Saving…' : 'Creating…') : (reset ? 'Set new password' : 'Create admin account')}</button>
+      {reset && <a className="b g" href="/admin/login">Back to sign in</a>}
     </form>
   );
 }

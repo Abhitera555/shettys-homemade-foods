@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { db } from './db';
 import { dbConfigured } from './env';
+import { cached } from './cache';
 
 import type { Product, Category, Variant } from './shared';
 export type { Product, Category, Variant } from './shared';
@@ -16,48 +17,75 @@ function tidy(p: any): Product {
 }
 
 /** Published products in visible categories. */
-export const getProducts = cache(async (): Promise<Product[]> => {
-  if (!dbConfigured()) return [];
+// Everything below is read through the cache (see lib/cache.ts). Errors are thrown, not cached.
+const allProducts = cached('catalog', 'products', async (): Promise<Product[]> => {
   const { data, error } = await db().from('products').select(SELECT).eq('status', 'published').order('sort').order('created_at', { ascending: false });
   if (error) throw new Error(error.message);
   return (data || []).map(tidy).filter((p) => !p.category || p.category.enabled !== false).filter((p) => p.variants.length);
 });
 
+/** Published products in visible categories. */
+export const getProducts = cache(async (): Promise<Product[]> => (dbConfigured() ? allProducts() : []));
+
 export const getProduct = cache(async (slug: string): Promise<Product | null> => {
   if (!dbConfigured()) return null;
-  const { data } = await db().from('products').select(SELECT).eq('slug', slug).eq('status', 'published').maybeSingle();
-  return data ? tidy(data) : null;
+  return (await getProducts()).find((p) => p.slug === slug) || null;
 });
 
-export const getCategories = cache(async (): Promise<Category[]> => {
-  if (!dbConfigured()) return [];
-  const { data } = await db().from('categories').select('*').eq('enabled', true).order('sort').order('name');
+const allCategories = cached('catalog', 'categories', async (): Promise<Category[]> => {
+  const { data, error } = await db().from('categories').select('*').eq('enabled', true).order('sort').order('name');
+  if (error) throw new Error(error.message);
   return (data || []) as Category[];
 });
+export const getCategories = cache(async (): Promise<Category[]> => (dbConfigured() ? allCategories() : []));
 
-export const getGallery = cache(async (homeOnly = false) => {
-  if (!dbConfigured()) return [];
-  let q = db().from('gallery_items').select('*, album:gallery_albums(name,slug,enabled)').eq('published', true).order('sort').order('created_at');
-  if (homeOnly) q = q.eq('on_home', true);
-  const { data } = await q;
+const allGallery = cached('gallery', 'items', async () => {
+  const { data, error } = await db().from('gallery_items').select('*, album:gallery_albums(name,slug,enabled)').eq('published', true).order('sort').order('created_at');
+  if (error) throw new Error(error.message);
   return (data || []).filter((g: any) => !g.album || g.album.enabled !== false);
 });
-
-export const getTestimonials = cache(async () => {
+export const getGallery = cache(async (homeOnly = false) => {
   if (!dbConfigured()) return [];
-  const { data } = await db().from('testimonials').select('*').eq('published', true).order('sort').order('created_at', { ascending: false });
-  return data || [];
+  const all = await allGallery();
+  return homeOnly ? all.filter((g: any) => g.on_home) : all;
 });
 
-export const getFooterPages = cache(async () => {
-  if (!dbConfigured()) return [];
-  const { data } = await db().from('pages').select('slug,title').eq('published', true).eq('in_footer', true).order('sort');
+const allTestimonials = cached('testimonials', 'published', async () => {
+  const { data, error } = await db().from('testimonials').select('*').eq('published', true).order('sort').order('created_at', { ascending: false });
+  if (error) throw new Error(error.message);
   return data || [];
 });
+export const getTestimonials = cache(async () => (dbConfigured() ? allTestimonials() : []));
 
+const footerPages = cached('pages', 'footer', async () => {
+  const { data, error } = await db().from('pages').select('slug,title').eq('published', true).eq('in_footer', true).order('sort');
+  if (error) throw new Error(error.message);
+  return data || [];
+});
+export const getFooterPages = cache(async () => (dbConfigured() ? footerPages() : []));
+
+const pageBySlug = cached('pages', 'page', async (slug: string) => {
+  const { data, error } = await db().from('pages').select('*').eq('slug', slug).eq('published', true).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data || null;
+});
+export const getPage = cache(async (slug: string) => (dbConfigured() ? pageBySlug(slug) : null));
+
+const publishedPages = cached('pages', 'sitemap', async () => {
+  const { data, error } = await db().from('pages').select('slug,updated_at').eq('published', true);
+  if (error) throw new Error(error.message);
+  return data || [];
+});
+export const getPublishedPages = cache(async () => (dbConfigured() ? publishedPages() : []));
+
+const bannersFor = cached('banners', 'placement', async (placement: string) => {
+  const { data, error } = await db().from('banners').select('*').eq('placement', placement).eq('enabled', true).order('sort');
+  if (error) throw new Error(error.message);
+  return data || [];
+});
+/** Start/end dates are checked on every request, so scheduled banners switch on time. */
 export const getBanners = cache(async (placement = 'home_hero') => {
   if (!dbConfigured()) return [];
   const now = new Date().toISOString();
-  const { data } = await db().from('banners').select('*').eq('placement', placement).eq('enabled', true).order('sort');
-  return (data || []).filter((b: any) => (!b.starts_at || b.starts_at <= now) && (!b.ends_at || b.ends_at >= now));
+  return (await bannersFor(placement)).filter((b: any) => (!b.starts_at || b.starts_at <= now) && (!b.ends_at || b.ends_at >= now));
 });

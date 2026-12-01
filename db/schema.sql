@@ -1,8 +1,7 @@
--- Shetty's Homemade Foods: core schema
--- All tables have Row Level Security ON with no public policies: the browser never talks to the
--- database directly. The Next.js server uses the service-role key and checks admin sessions itself.
+-- Shetty's Homemade Foods: core schema (Neon Postgres)
+-- The browser never talks to the database: only the Next.js server connects, with DATABASE_URL.
 
-create extension if not exists pgcrypto with schema extensions;
+create extension if not exists pgcrypto;
 
 -- ---------- settings (single row of JSON, edited in Admin → Settings / Homepage / Shipping) ----------
 create table if not exists settings (
@@ -11,10 +10,12 @@ create table if not exists settings (
   updated_at timestamptz not null default now()
 );
 
--- ---------- admin users (linked to Supabase Auth) ----------
+-- ---------- admin users (password stored as a scrypt hash, never in plain text) ----------
 create table if not exists admin_users (
-  user_id uuid primary key references auth.users (id) on delete cascade,
-  email text not null,
+  user_id uuid primary key default gen_random_uuid(),
+  email text not null unique,
+  password_hash text,
+  session_version int not null default 1,
   name text,
   role text not null default 'super_admin' check (role in ('super_admin','product_manager','order_manager','content_manager')),
   created_at timestamptz not null default now()
@@ -151,7 +152,7 @@ create sequence if not exists order_number_seq start 1001;
 create table if not exists orders (
   id uuid primary key default gen_random_uuid(),
   number text not null unique default ('SHF' || nextval('order_number_seq')),
-  token text not null default encode(extensions.gen_random_bytes(16), 'hex'),
+  token text not null default encode(gen_random_bytes(16), 'hex'),
   idem_key text unique,
   customer_id uuid references customers (id) on delete set null,
   name text not null,
@@ -285,21 +286,9 @@ create table if not exists rate_hits (
 );
 create index if not exists rate_hits_idx on rate_hits (key, at);
 
--- ---------- Row Level Security: lock everything; server uses the service role ----------
-do $$
-declare t text;
-begin
-  foreach t in array array['settings','admin_users','categories','products','product_variants','gallery_albums','gallery_items',
-    'customers','customer_addresses','coupons','delivery_rules','orders','order_items','order_events','payment_transactions',
-    'testimonials','newsletter_subscribers','enquiries','pages','banners','rate_hits'] loop
-    execute format('alter table public.%I enable row level security', t);
-    execute format('revoke all on public.%I from anon, authenticated', t);
-  end loop;
-end $$;
-
 -- ---------- stock & coupon bookkeeping (atomic, run once per order) ----------
 create or replace function apply_order_stock(p_order uuid) returns boolean
-language plpgsql security definer set search_path = public as $$
+language plpgsql as $$
 declare ok boolean; c text;
 begin
   update orders set stock_applied = true, updated_at = now()
@@ -312,7 +301,7 @@ begin
 end $$;
 
 create or replace function restore_order_stock(p_order uuid) returns boolean
-language plpgsql security definer set search_path = public as $$
+language plpgsql as $$
 declare ok boolean;
 begin
   update orders set stock_applied = false, updated_at = now()
@@ -322,11 +311,3 @@ begin
     from order_items i where i.order_id = p_order and i.variant_id = v.id;
   return true;
 end $$;
-
-revoke all on function apply_order_stock(uuid) from public, anon, authenticated;
-revoke all on function restore_order_stock(uuid) from public, anon, authenticated;
-
--- ---------- storage bucket for uploaded photos & videos (public read) ----------
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('media', 'media', true, 104857600, array['image/jpeg','image/png','image/webp','image/gif','image/avif','video/mp4','video/webm','video/quicktime'])
-on conflict (id) do update set public = true, file_size_limit = 104857600, allowed_mime_types = excluded.allowed_mime_types;

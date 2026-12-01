@@ -1,5 +1,5 @@
 'use client';
-import { api } from './ui';
+import { upload } from '@vercel/blob/client';
 
 /** Shrinks big photos in the browser so pages load fast (longest side 1800 px). */
 async function shrink(file: File, max = 1800): Promise<Blob> {
@@ -15,14 +15,25 @@ async function shrink(file: File, max = 1800): Promise<Blob> {
   } catch { return file; } finally { URL.revokeObjectURL(url); }
 }
 
+const OK = /^(image\/(jpeg|png|webp|gif|avif)|video\/(mp4|webm|quicktime))$/;
+const MAX = 100 * 1024 * 1024;
+
 export async function uploadFile(file: File | Blob, folder: string, name = 'file'): Promise<{ url?: string; error?: string }> {
   const body = file instanceof File ? await shrink(file) : file;
   const type = body.type || (file as File).type;
-  const r = await api('/api/admin/upload', 'POST', { name: (file as File).name || name, type, size: body.size, folder });
-  if (!r.ok) return { error: r.error };
-  const up = await fetch(r.uploadUrl, { method: 'PUT', headers: { 'content-type': type, 'x-upsert': 'false', 'cache-control': 'max-age=31536000' }, body });
-  if (!up.ok) return { error: 'Upload failed. Check your connection and try again.' };
-  return { url: r.publicUrl };
+  if (!OK.test(type)) return { error: 'Use a JPG, PNG or WebP photo, or an MP4, MOV or WebM video.' };
+  if (body.size > MAX) return { error: `That file is ${Math.round(body.size / 1048576)} MB. The limit is 100 MB.` };
+  const ext = (type === 'image/webp' ? 'webp' : (String((file as File).name || name).match(/\.([a-z0-9]{2,5})$/i)?.[1] || type.split('/')[1]))
+    .toLowerCase().replace('quicktime', 'mov').replace('jpeg', 'jpg');
+  const f = String(folder || 'misc').replace(/[^a-z0-9-]/gi, '').slice(0, 30) || 'misc';
+  const d = new Date();
+  const path = `${f}/${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}/${crypto.randomUUID()}.${ext}`;
+  try {
+    const r = await upload(path, body, { access: 'public', handleUploadUrl: '/api/admin/upload', contentType: type, multipart: body.size > 8 * 1024 * 1024 });
+    return { url: r.url };
+  } catch (e: any) {
+    return { error: /sign in/i.test(e?.message || '') ? 'Please sign in again.' : e?.message?.includes('storage') ? e.message : 'Upload failed. Check your connection and try again.' };
+  }
 }
 
 /** Takes a still from a video to use as its cover picture. */

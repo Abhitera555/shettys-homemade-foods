@@ -1,4 +1,4 @@
-import { adminApi } from '@/lib/auth';
+import { adminApi, hashPassword } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { ok, fail, body, handle } from '@/lib/http';
 import { emailOk } from '@/lib/format';
@@ -18,9 +18,8 @@ export const POST = handle(async (req) => {
   const fields: any = {};
   if (!name) fields.name = 'Enter a name.'; if (!emailOk(email)) fields.email = 'Enter a valid email.'; if (password.length < 10) fields.password = 'At least 10 characters.';
   if (Object.keys(fields).length) return fail('Please check the highlighted fields.', 422, { fields });
-  const { data, error } = await db().auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name } });
-  if (error || !data.user) return fail(/already/i.test(error?.message || '') ? 'An account with this email already exists.' : error?.message || 'Couldn’t create the account.');
-  await db().from('admin_users').insert({ user_id: data.user.id, email, name, role });
+  const { error } = await db().from('admin_users').insert({ email, name, role, password_hash: await hashPassword(password) });
+  if (error) return fail(/duplicate|unique/i.test(error.message) ? 'An account with this email already exists.' : 'Couldn’t create the account.', 422, /duplicate|unique/i.test(error.message) ? { fields: { email: 'An account with this email already exists.' } } : undefined);
   return ok({ ok: true });
 });
 export const DELETE = handle(async (req) => {
@@ -29,6 +28,5 @@ export const DELETE = handle(async (req) => {
   const id = new URL(req.url).searchParams.get('id') || '';
   if (id === a.user_id) return fail('You can’t remove your own account.');
   await db().from('admin_users').delete().eq('user_id', id);
-  await db().auth.admin.deleteUser(id);
   return ok({ ok: true });
 });

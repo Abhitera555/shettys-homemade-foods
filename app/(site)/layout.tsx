@@ -13,7 +13,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <main className="wrap" style={{ padding: '60px 20px', maxWidth: 640 }}>
         <img src="/img/logo.webp" alt="" width={72} height={72} />
         <h1 className="ph1">Almost ready</h1>
-        <p className="psub">The shop is installed but not connected to its database yet. Add the Supabase keys in Vercel → Settings → Environment Variables (see the README), then redeploy.</p>
+        <p className="psub">The shop is installed but not connected to its database yet. Add DATABASE_URL and SESSION_SECRET in Vercel → Settings → Environment Variables (see the README), then redeploy.</p>
       </main>
     );
   }
