@@ -43,3 +43,11 @@ export function clearForTable(target: string) {
   const ms = TABLE_MODULE[target];
   if (ms) clear(...ms);
 }
+
+/**
+ * Runs a cached reader; if the database is unreachable, logs it and returns `fallback`.
+ * The failure itself is never cached, so the next visitor tries the database again.
+ */
+export async function safe<T>(what: string, fn: () => Promise<T>, fallback: T): Promise<T> {
+  try { return await fn(); } catch (e: any) { console.error(`[cache] ${what} failed:`, e?.message || e); return fallback; }
+}

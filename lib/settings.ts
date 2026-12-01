@@ -2,7 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { db } from './db';
 import { dbConfigured } from './env';
-import { cached } from './cache';
+import { cached, safe } from './cache';
 
 export const DEFAULT_SETTINGS = {
   business: {
@@ -93,7 +93,7 @@ const storedSettings = cached('settings', 'row', async () => {
 /** Site settings (cached until an admin saves settings). */
 export const getSettings = cache(async (): Promise<Settings> => {
   if (!dbConfigured()) return DEFAULT_SETTINGS;
-  return merge(DEFAULT_SETTINGS, await storedSettings());
+  return merge(DEFAULT_SETTINGS, await safe('settings', () => storedSettings(), {} as Record<string, unknown>));
 });
 
 export async function saveSettingsSection(section: keyof Settings, value: any) {
