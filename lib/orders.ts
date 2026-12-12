@@ -5,11 +5,12 @@ import { createRzpOrder } from './razorpay';
 import { env, razorpayConfigured } from './env';
 import { getSettings } from './settings';
 import { phoneOk, phone10, pinOk, emailOk } from './format';
+import { upiReady } from './upi';
 
 export type CheckoutInput = {
   items: CartIn;
   coupon?: string;
-  method: 'razorpay' | 'cod';
+  method: 'razorpay' | 'cod' | 'upi';
   idem_key: string;
   customer: { name: string; phone: string; email?: string; house: string; street: string; landmark?: string; city: string; state: string; pin: string; instructions?: string };
 };
@@ -50,8 +51,9 @@ export async function createOrder(input: CheckoutInput) {
   const errs = validateCustomer(input.customer);
   if (Object.keys(errs).length) throw new CheckoutError('Please check your delivery details.', 422, { fields: errs });
 
-  const method = input.method === 'cod' ? 'cod' : 'razorpay';
-  if (method === 'razorpay' && (!razorpayConfigured() || !s.payments.razorpay_enabled)) throw new CheckoutError('Online payment isn’t available right now. Choose cash on delivery or order on WhatsApp.');
+  const method = input.method === 'cod' ? 'cod' : input.method === 'upi' ? 'upi' : 'razorpay';
+  if (method === 'razorpay' && (!razorpayConfigured() || !s.payments.razorpay_enabled)) throw new CheckoutError('Online payment isn’t available right now. Choose another way to pay, or order on WhatsApp.');
+  if (method === 'upi' && !upiReady(s)) throw new CheckoutError('PhonePe / Google Pay payment isn’t available right now. Choose another way to pay.');
 
   const c = input.customer;
   const q = await quote(input.items, { coupon: input.coupon, pin: c.pin });
@@ -93,6 +95,13 @@ export async function createOrder(input: CheckoutInput) {
     order_id: order.id, product_id: l.product_id, variant_id: l.variant_id, name: l.name, variant: l.variant, sku: l.sku, price: l.price, qty: l.qty, total: l.total,
   })));
   if (ie) throw new Error(ie.message);
+
+  if (method === 'upi') {
+    // Stock is held for this order while the shop checks the payment; cancelling the order releases it.
+    await sb.rpc('apply_order_stock', { p_order: order.id });
+    await logEvent(order.id, 'payment_pending', 'Order placed. Waiting for the customer to pay by UPI (PhonePe / Google Pay).', 'customer');
+    return publicResult(order);
+  }
 
   if (method === 'cod') {
     await sb.rpc('apply_order_stock', { p_order: order.id });

@@ -35,7 +35,7 @@ export default function OrderDetail() {
   return (
     <>
       <p className="muted"><Link href="/admin/orders">Orders</Link> / {o.number}</p>
-      <div className="head"><div><h1 className="h">{o.number}</h1><p className="hsub">{new Date(o.created_at).toLocaleString('en-IN')} · <span className={'pill st-' + o.status}>{statusName(o.status)}</span> <span className="pill">{o.payment_method === 'cod' ? 'Cash on delivery' : 'Online'}: {PAYMENT_STATUS[o.payment_status]}</span></p></div>
+      <div className="head"><div><h1 className="h">{o.number}</h1><p className="hsub">{new Date(o.created_at).toLocaleString('en-IN')} · <span className={'pill st-' + o.status}>{statusName(o.status)}</span> <span className="pill">{o.payment_method === 'cod' ? 'Cash on delivery' : o.payment_method === 'upi' ? 'PhonePe / Google Pay' : 'Online'}: {PAYMENT_STATUS[o.payment_status]}</span></p></div>
         <div className="acts"><a className="b g" href={`/admin/invoice/${o.id}`} target="_blank" rel="noopener">Invoice / print</a></div></div>
       <div className="grid2">
         <div>
@@ -63,7 +63,17 @@ export default function OrderDetail() {
             {o.payments.length ? <ul className="olist">{o.payments.map((p: any) => (
               <li key={p.id}><span>{p.kind === 'refund' ? 'Refund' : 'Payment'} · {p.provider}{p.method ? ` (${p.method})` : ''}<span className="sub">{p.provider_refund_id || p.provider_payment_id || ''} · {new Date(p.created_at).toLocaleString('en-IN')} · {p.status}</span></span><b>{p.kind === 'refund' ? '−' : ''}{R(p.amount)}</b></li>
             ))}</ul> : <p className="muted">{o.payment_method === 'cod' ? 'Cash on delivery: collect on delivery.' : 'No payment received yet.'}</p>}
+            {o.payment_method === 'upi' && o.payment_status !== 'paid' && (
+              <div className={'upichk' + (o.payment_status === 'verifying' ? ' due' : '')}>
+                {o.payment_status === 'verifying'
+                  ? <><b>Customer says they paid {R(o.total)}.</b> UPI reference: <b className="mono">{o.upi_ref}</b>{o.upi_submitted_at ? <span className="sub">Sent {new Date(o.upi_submitted_at).toLocaleString('en-IN')}</span> : null}
+                    <span className="sub">Open your PhonePe / Google Pay app (or bank statement), find {R(o.total)} with this reference, then confirm below.</span></>
+                  : <span className="sub">Waiting for the customer to pay {R(o.total)} by UPI and send the reference number.</span>}
+              </div>
+            )}
             <div className="sts" style={{ marginTop: 10 }}>
+              {o.payment_method === 'upi' && ['pending', 'verifying'].includes(o.payment_status) && <button type="button" className="b p s" disabled={busy} onClick={async () => { if (await confirm({ title: `Mark ${R(o.total)} as received?`, body: o.upi_ref ? `Only do this after you see the payment with reference ${o.upi_ref} in your UPI app or bank account.` : 'The customer hasn’t sent a reference. Only do this after you see the payment in your UPI app or bank account.', yes: 'Payment received' })) act({ action: 'upi_paid' }, 'Payment confirmed.'); }}>Payment received</button>}
+              {o.payment_method === 'upi' && o.payment_status === 'verifying' && <button type="button" className="b dg s" disabled={busy} onClick={async () => { if (await confirm({ title: 'Payment not found?', body: 'The order goes back to “Awaiting payment” and the customer can enter the right reference or pay again from their order link. Message them on WhatsApp to let them know.', yes: 'Not received', danger: true })) act({ action: 'upi_not_received' }, 'Marked as not received.'); }}>Not received</button>}
               {o.payment_method === 'cod' && o.payment_status === 'cod_due' && <button type="button" className="b g s" disabled={busy} onClick={() => act({ action: 'cod_paid' }, 'Marked as paid.')}>Mark cash collected</button>}
               {canRefund && !refund && <button type="button" className="b dg s" onClick={() => setRefund({ amount: '', reason: '' })}>Refund…</button>}
             </div>

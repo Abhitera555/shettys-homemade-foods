@@ -64,7 +64,26 @@ export const DEFAULT_SETTINGS = {
     prep_text: 'Prepared fresh and dispatched within 2–3 days.',
     default_eta: '3–6 working days',
   },
-  payments: { razorpay_enabled: true },
+  payments: {
+    razorpay_enabled: true,
+    // Direct UPI: customer pays this UPI ID in PhonePe / Google Pay; the shop confirms it in the admin.
+    upi_enabled: false,
+    upi_id: '',
+    upi_name: '',
+  },
+  // Festival / occasion video that pops up on the website
+  popup: {
+    enabled: false,
+    video: '',
+    poster: '',
+    title: '',
+    cta_label: 'Shop now',
+    cta_href: '/shop',
+    starts_at: '',
+    ends_at: '',
+    where: 'home',
+    delay: 2,
+  },
   seo: {
     title: "Shetty's Homemade Foods — Homemade laddus, pickles & masalas",
     description: 'Laddus, pickles, masalas and snacks made in a home kitchen with traditional recipes and natural ingredients. Delivered across India.',

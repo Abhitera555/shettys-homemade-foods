@@ -446,3 +446,37 @@ p{margin:0}
 .griev{margin-top:28px}.griev p{color:var(--muted)}
 .prose .updated{color:var(--muted);font-size:14px;margin:-6px 0 18px}
 .sum .agree{font-size:12.5px;line-height:1.5;color:var(--muted);margin:10px 0 0;text-align:center}.sum .agree a{color:var(--orange);text-decoration:underline}
+
+/* ---------- festival video popup ---------- */
+.vpop{position:fixed;inset:0;z-index:80;background:rgba(43,26,16,.74);display:flex;align-items:center;justify-content:center;padding:12px;animation:vpop-in .25s ease-out}
+.vpop-box{width:min(420px,100%);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.vpop-media{position:relative;background:#120a05;flex:1 1 auto;min-height:0;display:flex}
+.vpop-media video{display:block;width:100%;max-height:calc(100dvh - 190px);object-fit:contain;background:#120a05;cursor:pointer}
+.vpop-x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,248,238,.92);color:var(--brown);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.vpop-snd{position:absolute;left:10px;bottom:10px;min-height:36px;padding:0 14px;border-radius:18px;border:0;background:rgba(18,10,5,.7);color:#fff;font:600 14px Figtree,system-ui,sans-serif;cursor:pointer}
+.vpop-foot{padding:14px 16px 12px;display:flex;flex-direction:column;gap:8px;text-align:center}
+.vpop-foot p{margin:0;font-weight:600;font-size:16px;line-height:1.35}
+.vpop-later{border:0;background:none;color:var(--muted);font:500 15px Figtree,system-ui,sans-serif;min-height:40px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.vpop-x:focus-visible,.vpop-snd:focus-visible,.vpop-later:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@keyframes vpop-in{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.vpop{animation:none}}
+
+/* ---------- PhonePe / Google Pay (direct UPI) ---------- */
+.upi{align-self:stretch;width:100%;margin:18px 0 8px;padding:18px 16px;border:1.5px solid var(--line);border-radius:16px;background:var(--card);text-align:left}
+.upi-amt{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 4px}
+.upi-amt span{color:var(--muted);font-size:14px}.upi-amt b{font-size:28px;font-family:Gloock,Georgia,serif;font-weight:400}
+.upi-to{margin:0 0 14px;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.upi-id{color:var(--brown);font-weight:600}
+.upi-apps{display:flex;flex-direction:column;gap:10px}
+.upi-apps .btn{width:100%;height:52px;font-size:16px;justify-content:center}
+.btn.upi-pp{background:#5f259f;color:#fff}
+.btn.upi-gp{background:#fff;color:#1f1f1f;border:1.5px solid #c9c9c9}
+.upi-note{font-size:13px;color:var(--muted);margin:4px 0 0}
+.upi-qr{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.upi-qr .qr{width:220px;height:220px;padding:8px;background:#fff;border-radius:12px;border:1px solid var(--line)}
+.upi-qr .qr svg{display:block;width:100%;height:100%}
+.upi-done{margin-top:18px;padding-top:16px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:8px}
+.upi-done h2{font-size:20px}
+.upi-done label{font-weight:600;font-size:14px}
+.upi-done input{height:50px;border-radius:12px;border:1.5px solid var(--line);padding:0 14px;font:600 18px/1 Figtree,system-ui,sans-serif;letter-spacing:.06em;background:#fff;color:var(--brown)}
+.upi-done input[aria-invalid=true]{border-color:#b3261e}

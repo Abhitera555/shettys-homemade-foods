@@ -55,7 +55,7 @@ export function CheckoutFlow({ start, whatsapp, bizName, testMode }: { start: St
   const [pinInfo, setPinInfo] = useState<{ pin: string; ok: boolean; text: string } | null>(null);
   const auto = useRef<{ city?: string; state?: string }>({});
   const [errs, setErrs] = useState<Record<string, string>>({});
-  const [pay, setPay] = useState<'razorpay' | 'cod'>('razorpay');
+  const [pay, setPay] = useState<'razorpay' | 'cod' | 'upi'>('razorpay');
   const [busy, setBusy] = useState(false);
   const [topErr, setTopErr] = useState('');
   const idem = useRef<string>('');
@@ -104,7 +104,8 @@ export function CheckoutFlow({ start, whatsapp, bizName, testMode }: { start: St
     setLoading(false);
     if (!r || r.error) { setTopErr(r?.error || 'Couldn’t load prices. Check your connection.'); return; }
     setQ(r);
-    if (!r.online && pay === 'razorpay') setPay('cod');
+    if (!r.online && pay === 'razorpay') setPay(r.upi ? 'upi' : 'cod');
+    if (!r.upi && pay === 'upi') setPay(r.online ? 'razorpay' : 'cod');
     // keep the saved cart in line with live prices and names
     const next = cart.lines.filter((l) => r.lines.some((x: any) => x.variant_id === l.variant_id)).map((l) => {
       const x = r.lines.find((y: any) => y.variant_id === l.variant_id);
@@ -262,7 +263,8 @@ export function CheckoutFlow({ start, whatsapp, bizName, testMode }: { start: St
     );
   }
 
-  const options: [('razorpay' | 'cod'), string, string, boolean][] = [
+  const options: [('razorpay' | 'cod' | 'upi'), string, string, boolean][] = [
+    ['upi', 'PhonePe / Google Pay', 'Pay by UPI in your app. The amount is filled in for you', !!q.upi],
     ['razorpay', 'Pay online', 'UPI (Google Pay, PhonePe, Paytm), cards, net banking and wallets, secured by Razorpay', !!q.online],
     ['cod', 'Cash on delivery', 'Pay in cash or UPI when your order arrives', !!q.delivery_info.cod],
   ];
@@ -272,7 +274,7 @@ export function CheckoutFlow({ start, whatsapp, bizName, testMode }: { start: St
         <p className="psub">Delivering to {form.name}, {form.city} {form.pin} · <button type="button" className="link inl" onClick={() => setStep('details')}>Change</button></p>
         {topErr && <p className="ferr banner" role="alert">{topErr}</p>}
         <div className="pays" role="radiogroup" aria-label="Payment method">
-          {!q.online && q.online_planned && <div className="payoff" aria-disabled="true"><span className="dot" /><span><b>Pay online</b><small>UPI, cards and net banking are being set up. Please choose cash on delivery for now.</small></span></div>}
+          {!q.online && !q.upi && q.online_planned && <div className="payoff" aria-disabled="true"><span className="dot" /><span><b>Pay online</b><small>UPI, cards and net banking are being set up. Please choose cash on delivery for now.</small></span></div>}
           {options.filter((o) => o[3]).map(([k, t, d]) => (
             <button type="button" role="radio" key={k} aria-checked={pay === k} onClick={() => setPay(k)}><span className="dot" /><span><b>{t}</b><small>{d}</small></span></button>
           ))}
@@ -282,7 +284,7 @@ export function CheckoutFlow({ start, whatsapp, bizName, testMode }: { start: St
         <button type="button" className="link back" onClick={() => setStep('details')}>← Back to details</button>
       </div>
       {summary(<><button type="button" className="btn primary big" disabled={busy || !options.find((o) => o[0] === pay)?.[3]} onClick={place}>
-        {busy ? 'Please wait…' : pay === 'cod' ? `Place order · ${R(q.total)}` : `Pay ${R(q.total)}`}
+        {busy ? 'Please wait…' : pay === 'cod' ? `Place order · ${R(q.total)}` : pay === 'upi' ? `Place order & pay ${R(q.total)}` : `Pay ${R(q.total)}`}
       </button>
         <p className="agree">By placing this order you agree to our <a href="/terms" target="_blank">Terms &amp; conditions</a>, <a href="/refund-policy" target="_blank">Refund &amp; cancellation policy</a>, <a href="/shipping-policy" target="_blank">Shipping policy</a> and <a href="/privacy-policy" target="_blank">Privacy policy</a>.</p></>)}
     </div></>

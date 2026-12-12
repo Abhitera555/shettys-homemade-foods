@@ -30,8 +30,8 @@ export const PATCH = handle(async (req, ctx: C) => {
   if (typeof b.internal_notes === 'string') upd.internal_notes = b.internal_notes.slice(0, 5000);
   if (b.status && b.status !== o.status) {
     if (!ORDER_STATUSES.some((s) => s[0] === b.status)) return fail('Unknown status.');
-    if (o.payment_method === 'razorpay' && o.payment_status !== 'paid' && !['cancelled', 'payment_pending'].includes(b.status) && !b.force)
-      return fail('This order hasn’t been paid yet. Wait for the payment, or cancel the order.', 409, { needsForce: true });
+    if (['razorpay', 'upi'].includes(o.payment_method) && o.payment_status !== 'paid' && !['cancelled', 'payment_pending'].includes(b.status) && !b.force)
+      return fail(o.payment_method === 'upi' ? 'This UPI payment isn’t confirmed yet. Check it in your PhonePe / Google Pay app and tap “Payment received” first.' : 'This order hasn’t been paid yet. Wait for the payment, or cancel the order.', 409, { needsForce: true });
     upd.status = b.status;
   }
   const { error } = await db().from('orders').update(upd).eq('id', id);
@@ -44,11 +44,26 @@ export const PATCH = handle(async (req, ctx: C) => {
   return ok({ order: await load(id) });
 });
 
-/** Actions: refund (Razorpay), cod_paid. */
+/** Actions: refund (Razorpay), cod_paid, upi_paid, upi_not_received. */
 export const POST = handle(async (req, ctx: C) => {
   const a = await adminApi('orders'); if (a instanceof Response) return a;
   const id = (await ctx.params).id; const b = await body(req);
   const o = await load(id); if (!o) return fail('Order not found.', 404);
+  if (b.action === 'upi_paid') {
+    if (o.payment_method !== 'upi') return fail('Only for PhonePe / Google Pay (UPI) orders.');
+    if (o.payment_status === 'paid') return ok({ order: o });
+    await db().from('orders').update({ payment_status: 'paid', ...(['payment_pending', 'order_placed'].includes(o.status) ? { status: 'payment_confirmed' } : {}), updated_at: new Date().toISOString() }).eq('id', id);
+    await db().from('payment_transactions').upsert({ order_id: id, provider: 'upi', kind: 'payment', dedupe_key: 'upi:' + id, provider_payment_id: o.upi_ref || null, amount: o.total, status: 'captured', method: 'upi' }, { onConflict: 'dedupe_key', ignoreDuplicates: true });
+    if (o.stock_applied === false) await db().rpc('apply_order_stock', { p_order: id });
+    await logEvent(id, 'payment_confirmed', `UPI payment received${o.upi_ref ? ' (reference ' + o.upi_ref + ')' : ''}. Checked by ${a.email}.`, a.email);
+    return ok({ order: await load(id) });
+  }
+  if (b.action === 'upi_not_received') {
+    if (o.payment_method !== 'upi' || o.payment_status === 'paid') return fail('Nothing to change.');
+    await db().from('orders').update({ payment_status: 'pending', upi_ref: null, upi_submitted_at: null, updated_at: new Date().toISOString() }).eq('id', id);
+    await logEvent(id, null, `UPI payment not found${o.upi_ref ? ' for reference ' + o.upi_ref : ''}. The customer can enter the right reference or pay again from their order link.`, a.email);
+    return ok({ order: await load(id) });
+  }
   if (b.action === 'cod_paid') {
     if (o.payment_method !== 'cod') return fail('Only for cash-on-delivery orders.');
     await db().from('orders').update({ payment_status: 'paid' }).eq('id', id);

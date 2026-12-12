@@ -5,7 +5,7 @@ import { uploadFile, videoPoster } from './upload';
 
 export type Field = {
   k: string; label: string;
-  type: 'text' | 'textarea' | 'markdown' | 'number' | 'money' | 'bool' | 'select' | 'date' | 'image' | 'media' | 'multi' | 'slug';
+  type: 'text' | 'textarea' | 'markdown' | 'number' | 'money' | 'bool' | 'select' | 'date' | 'image' | 'media' | 'video' | 'multi' | 'slug';
   hint?: string; wide?: boolean; placeholder?: string;
   options?: [string, string][]; optionsFrom?: { url: string; value: string; label: string };
   show?: (row: any) => boolean;
@@ -165,15 +165,16 @@ export function FieldInput({ f, v, set, err, folder, row, setRow }: { f: Field; 
       const arr: string[] = Array.isArray(v) ? v : [];
       return <div className={cls}>{label}<div className="chks">{opts.length ? opts.map(([a, b]) => <label key={a} className="chk"><input type="checkbox" checked={arr.includes(a)} onChange={(e) => set(e.target.checked ? [...arr, a] : arr.filter((x) => x !== a))} />{b}</label>) : <span className="muted">Loading…</span>}</div>{errEl}</div>;
     }
-    case 'image': case 'media': {
-      const isVid = f.type === 'media' && row?.type === 'video';
+    case 'image': case 'media': case 'video': {
+      const isVid = f.type === 'video' || (f.type === 'media' && row?.type === 'video');
       return (
         <div className={cls}>{label}
           <div className="imgf">
-            {v && <div className={'pic' + (busy ? ' busy' : '')}>{isVid ? <video src={v} poster={row?.poster || undefined} muted playsInline /> : <img src={v} alt="" />}</div>}
+            {v && <div className={'pic' + (busy ? ' busy' : '')}>{isVid ? <video src={v} poster={row?.poster || undefined} muted playsInline controls={f.type === 'video'} /> : <img src={v} alt="" />}</div>}
             <label className="b g s" style={{ cursor: 'pointer' }}>
-              <input type="file" hidden accept={f.type === 'media' ? 'image/*,video/mp4,video/webm,video/quicktime' : 'image/*'} onChange={async (e) => {
+              <input type="file" hidden accept={f.type === 'video' ? 'video/mp4,video/webm' : f.type === 'media' ? 'image/*,video/mp4,video/webm,video/quicktime' : 'image/*'} onChange={async (e) => {
                 const file = e.target.files?.[0]; if (!file) return;
+                if (f.type === 'video' && !/^video\/(mp4|webm)$/.test(file.type)) { setUpErr('Use an MP4 video so it plays on every phone. iPhone .MOV videos often don’t play on Android or Chrome: share the video to WhatsApp and save it back, or export it as MP4.'); e.target.value = ''; return; }
                 setBusy(true); setUpErr('');
                 const video = file.type.startsWith('video/');
                 const r = await uploadFile(file, folder);
@@ -185,11 +186,11 @@ export function FieldInput({ f, v, set, err, folder, row, setRow }: { f: Field; 
                 } else set(r.url);
                 setBusy(false);
               }} />
-              {busy ? 'Uploading…' : v ? 'Replace' : f.type === 'media' ? 'Upload photo or video' : 'Upload photo'}
+              {busy ? 'Uploading…' : v ? 'Replace' : f.type === 'media' ? 'Upload photo or video' : f.type === 'video' ? 'Upload video (MP4)' : 'Upload photo'}
             </label>
             {v && <button type="button" className="b dg s" onClick={() => set(null)}>Remove</button>}
           </div>
-          <input style={{ marginTop: 6 }} placeholder={f.type === 'media' ? 'Or paste a link (image, MP4 or YouTube)' : 'Or paste an image link'} value={v || ''} onChange={(e) => {
+          <input style={{ marginTop: 6 }} placeholder={f.type === 'media' ? 'Or paste a link (image, MP4 or YouTube)' : f.type === 'video' ? 'Or paste an MP4 link' : 'Or paste an image link'} value={v || ''} onChange={(e) => {
             const url = e.target.value;
             if (f.type === 'media' && setRow) setRow((x: any) => ({ ...x, [f.k]: url, type: /youtu\.?be|\.mp4|\.webm|\.mov/i.test(url) ? 'video' : x.type || 'photo' }));
             else set(url);

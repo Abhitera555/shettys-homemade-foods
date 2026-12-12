@@ -4,6 +4,7 @@ import { dbConfigured } from '@/lib/env';
 import { CartProvider } from '@/components/CartProvider';
 import { Header, BackToTop } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { VideoPopup } from '@/components/VideoPopup';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +25,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       {children}
       <Footer s={s} categories={cats} pages={pages} />
       <BackToTop />
+      {s.popup.enabled && s.popup.video && <VideoPopup cfg={s.popup} />}
     </CartProvider>
   );
 }

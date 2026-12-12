@@ -165,8 +165,10 @@ create table if not exists orders (
   delivery numeric(10,2) not null default 0,
   total numeric(10,2) not null,
   coupon_code text,
-  payment_method text not null check (payment_method in ('razorpay','cod')),
-  payment_status text not null default 'pending' check (payment_status in ('pending','paid','failed','cod_due','refunded','partially_refunded')),
+  payment_method text not null check (payment_method in ('razorpay','cod','upi')),
+  payment_status text not null default 'pending' check (payment_status in ('pending','verifying','paid','failed','cod_due','refunded','partially_refunded')),
+  upi_ref text,                -- UPI reference (UTR) the customer typed after paying by PhonePe / Google Pay
+  upi_submitted_at timestamptz,
   status text not null default 'payment_pending' check (status in ('order_placed','payment_pending','payment_confirmed','processing','preparing','ready','shipped','out_for_delivery','delivered','cancelled','refunded')),
   razorpay_order_id text unique,
   internal_notes text,
@@ -177,6 +179,8 @@ create table if not exists orders (
 create index if not exists orders_created_idx on orders (created_at desc);
 create index if not exists orders_phone_idx on orders (phone);
 create index if not exists orders_customer_idx on orders (customer_id);
+
+create unique index if not exists orders_upi_ref_key on orders (upi_ref) where upi_ref is not null;
 
 create table if not exists order_items (
   id uuid primary key default gen_random_uuid(),

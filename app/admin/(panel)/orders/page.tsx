@@ -8,7 +8,7 @@ export default function Orders() {
   const router = useRouter();
   const [f, setF] = useState<any>({ q: '', status: '', pay: '', from: '', to: '', sort: 'new', page: 0 });
   const [d, setD] = useState<any>(null);
-  useEffect(() => { const st = new URLSearchParams(window.location.search).get('status'); if (st) setF((x: any) => ({ ...x, status: st })); }, []);
+  useEffect(() => { const sp = new URLSearchParams(window.location.search); const st = sp.get('status'), pay = sp.get('pay'); if (st || pay) setF((x: any) => ({ ...x, ...(st ? { status: st } : {}), ...(pay ? { pay } : {}) })); }, []);
   useEffect(() => {
     const t = setTimeout(() => { const u = new URLSearchParams(Object.entries(f).filter(([, v]) => v !== '' && v != null).map(([k, v]) => [k, String(v)])); api('/api/admin/orders?' + u).then(setD); }, f.q ? 250 : 0);
     return () => clearTimeout(t);
@@ -33,7 +33,7 @@ export default function Orders() {
                 <td className="first"><span><span className="nm">{o.number}</span><span className="sub">{new Date(o.created_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span></span></td>
                 <td data-l="Customer"><span><span className="nm">{o.name}</span><span className="sub">{o.city} {o.pin}</span></span></td>
                 <td data-l="Total"><b>{R(o.total)}</b></td>
-                <td data-l="Payment"><span className={'pill ' + (o.payment_status === 'paid' ? 'ok' : o.payment_status === 'failed' ? 'out' : o.payment_status === 'cod_due' ? 'info' : '')}>{o.payment_method === 'cod' && o.payment_status === 'cod_due' ? 'COD' : PAYMENT_STATUS[o.payment_status]}</span></td>
+                <td data-l="Payment"><span className={'pill ' + (o.payment_status === 'paid' ? 'ok' : o.payment_status === 'failed' ? 'out' : o.payment_status === 'cod_due' ? 'info' : o.payment_status === 'verifying' ? 'low' : '')}>{o.payment_method === 'cod' && o.payment_status === 'cod_due' ? 'COD' : PAYMENT_STATUS[o.payment_status]}</span></td>
                 <td data-l="Status"><span className={'pill st-' + o.status}>{statusName(o.status)}</span></td>
               </tr>))}</tbody></table>
         )}

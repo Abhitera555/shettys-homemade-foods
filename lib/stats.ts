@@ -30,6 +30,7 @@ export async function stats(fromISO: string, toISO: string) {
   return {
     revenue, orders: os.length, paidOrders: sold.length, aov: sold.length ? revenue / sold.length : 0, unitsSold,
     pending: os.filter((o: any) => ['order_placed', 'payment_confirmed', 'processing', 'preparing', 'ready'].includes(o.status)).length,
+    upiToCheck: os.filter((o: any) => o.payment_status === 'verifying' && o.status !== 'cancelled').length,
     completed: os.filter((o: any) => o.status === 'delivered').length,
     products: products || 0, outOfStock, customers: customers || 0, newCustomers: (custNew || []).length,
     byDay, byStatus, best: Object.entries(best).sort((a, b) => b[1].qty - a[1].qty).slice(0, 8), recent: os.slice(0, 8),

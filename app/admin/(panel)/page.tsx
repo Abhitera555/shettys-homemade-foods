@@ -35,6 +35,7 @@ export default async function Dashboard() {
       <div className="stats">
         <div className="stat"><span>Sales (30 days)</span><b>{rupee(s.revenue)}</b><small>All time {rupee(all.revenue)}</small></div>
         <Link href="/admin/orders" className="stat"><span>Orders (30 days)</span><b>{s.orders}</b><small>All time {all.orders}</small></Link>
+        {all.upiToCheck > 0 && <Link href="/admin/orders?pay=verifying" className="stat warn"><span>UPI payments to check</span><b>{all.upiToCheck}</b><small>Customers say they paid</small></Link>}
         <Link href="/admin/orders?status=open" className={'stat' + (all.pending ? ' warn' : '')}><span>To prepare / send</span><b>{all.pending}</b><small>{all.completed} delivered all time</small></Link>
         <div className="stat"><span>Average order</span><b>{rupee(s.aov)}</b><small>{s.unitsSold} items sold</small></div>
         <Link href="/admin/products" className="stat"><span>Products live</span><b>{all.products}</b><small>&nbsp;</small></Link>

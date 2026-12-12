@@ -26,8 +26,9 @@ export const ORDER_STATUSES: [string, string][] = [
   ['cancelled', 'Cancelled'],
   ['refunded', 'Refunded'],
 ];
+export const METHOD_NAME: Record<string, string> = { razorpay: 'Online (Razorpay)', cod: 'Cash on delivery', upi: 'UPI (PhonePe / Google Pay)' };
 export const statusName = (s: string) => (ORDER_STATUSES.find((x) => x[0] === s) || [s, s])[1];
 export const PAYMENT_STATUS: Record<string, string> = {
-  pending: 'Awaiting payment', paid: 'Paid', failed: 'Payment failed', cod_due: 'Cash on delivery',
+  pending: 'Awaiting payment', verifying: 'Payment being checked', paid: 'Paid', failed: 'Payment failed', cod_due: 'Cash on delivery',
   refunded: 'Refunded', partially_refunded: 'Partly refunded',
 };

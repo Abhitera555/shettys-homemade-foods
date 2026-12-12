@@ -8,7 +8,7 @@ type Item = [string, string, string?];
 const NAV: [string, Item[]][] = [
   ['Overview', [['/admin', 'Dashboard'], ['/admin/reports', 'Reports']]],
   ['Shop', [['/admin/orders', 'Orders', 'orders'], ['/admin/products', 'Products'], ['/admin/categories', 'Categories'], ['/admin/coupons', 'Coupons & discounts'], ['/admin/customers', 'Customers']]],
-  ['Website', [['/admin/home', 'Homepage'], ['/admin/banners', 'Banners'], ['/admin/gallery', 'Gallery & media'], ['/admin/testimonials', 'Testimonials'], ['/admin/pages', 'Pages']]],
+  ['Website', [['/admin/home', 'Homepage'], ['/admin/banners', 'Banners'], ['/admin/popup', 'Festival video'], ['/admin/gallery', 'Gallery & media'], ['/admin/testimonials', 'Testimonials'], ['/admin/pages', 'Pages']]],
   ['Inbox', [['/admin/enquiries', 'Enquiries', 'enquiries'], ['/admin/subscribers', 'Newsletter']]],
   ['Settings', [['/admin/shipping', 'Shipping & delivery'], ['/admin/payments', 'Payments'], ['/admin/settings', 'General settings'], ['/admin/profile', 'Profile & admins']]],
 ];
