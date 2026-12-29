@@ -84,6 +84,13 @@ export default function ProductEditor() {
               {fld('shipping_info', 'Shipping information (optional)', { ph: 'Leave empty to use the standard text' })}
             </div>
           </section>
+          <section className="card"><h2>GST (for invoices)</h2>
+            <p className="muted" style={{ marginBottom: 10 }}>Only needed once the business is registered for GST. Leave empty for now. Ask your CA for the right HSN code and rate.</p>
+            <div className="fg c2">
+              {fld('hsn', 'HSN code', { ph: 'e.g. 2106' })}
+              <label className="f"><span>GST rate</span><select value={p.gst_rate == null ? '' : String(Number(p.gst_rate))} onChange={(e) => set('gst_rate', e.target.value === '' ? null : Number(e.target.value))}><option value="">Not set</option>{[0, 5, 12, 18, 28].map((r) => <option key={r} value={r}>{r}%</option>)}</select></label>
+            </div>
+          </section>
           <section className="card"><h2>Sizes, prices & stock</h2>
             <p className="muted" style={{ marginBottom: 10 }}>Customers choose a size before adding to cart. Stock goes down automatically when an order is confirmed.</p>
             {errs.variants && <p className="err">{errs.variants}</p>}

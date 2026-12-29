@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS = {
     grievance_email: '',
     grievance_phone: '',
     jurisdiction: 'Mangaluru, Karnataka',
+    state: 'Karnataka',       // state of the business, for GST on invoices (CGST + SGST inside the state, IGST outside)
     logo: '/img/logo.webp',
     announcement: ['Freshly prepared in small batches every week', 'Order on WhatsApp: +91 82973 82940', 'Free delivery on orders above ₹499', 'Homemade laddus, pickles & masalas'],
   },

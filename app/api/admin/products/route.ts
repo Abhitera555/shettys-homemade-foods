@@ -73,6 +73,8 @@ export const POST = handle(async (req) => {
     best_before: S(p.best_before, 300), shipping_info: S(p.shipping_info, 1000), tag: S(p.tag, 40), images,
     status: p.status === 'draft' ? 'draft' : 'published', featured: !!p.featured, best_seller: !!p.best_seller, new_arrival: !!p.new_arrival,
     seo_title: S(p.seo_title, 160), seo_description: S(p.seo_description, 320), updated_at: new Date().toISOString(),
+    hsn: String(p.hsn || '').replace(/[^0-9]/g, '').slice(0, 8) || null,
+    gst_rate: [0, 5, 12, 18, 28].includes(Number(p.gst_rate)) && p.gst_rate !== null && p.gst_rate !== '' ? Number(p.gst_rate) : null,
   };
   const res = p.id ? await sb.from('products').update(row).eq('id', p.id).select('id').single() : await sb.from('products').insert(row).select('id').single();
   if (res.error) {

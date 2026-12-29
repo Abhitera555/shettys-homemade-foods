@@ -4,6 +4,9 @@ const nextConfig = {
   typescript: { ignoreBuildErrors: true },
   eslint: { ignoreDuringBuilds: true },
   poweredByHeader: false,
+  // PDF invoices: keep the PDF library out of the bundle and ship its fonts and logo with the function
+  serverExternalPackages: ['@react-pdf/renderer'],
+  outputFileTracingIncludes: { '/api/invoice/[number]': ['./assets/fonts/**', './public/img/logo-invoice.png'] },
   async rewrites() {
     return [
       // sample photos from the prototype (Unsplash) and the sample kitchen video (Mixkit)

@@ -26,6 +26,7 @@ export default function OrderDetail() {
     if (r.ok) { setO(r.order); toast(`Order ${o.number} marked ${statusName(s)}.`); } else toast(r.error);
   }
   async function act(body: any, msg: string) { setBusy(true); const r = await api(`/api/admin/orders/${id}`, 'POST', body); setBusy(false); if (r.ok) { setO(r.order); toast(msg); setRefund(null); } else toast(r.error); }
+  const invLink = (x: any) => `${window.location.origin}/order/${x.number}/invoice?t=${encodeURIComponent(x.token)}`;
   const wa = (text: string) => `https://wa.me/91${o.phone}?text=${encodeURIComponent(text)}`;
   const first = o.name.split(' ')[0];
   const paidOnline = o.payments.filter((p: any) => p.kind === 'payment' && p.provider === 'razorpay' && ['captured', 'authorized'].includes(p.status));
@@ -36,7 +37,12 @@ export default function OrderDetail() {
     <>
       <p className="muted"><Link href="/admin/orders">Orders</Link> / {o.number}</p>
       <div className="head"><div><h1 className="h">{o.number}</h1><p className="hsub">{new Date(o.created_at).toLocaleString('en-IN')} · <span className={'pill st-' + o.status}>{statusName(o.status)}</span> <span className="pill">{o.payment_method === 'cod' ? 'Cash on delivery' : o.payment_method === 'upi' ? 'PhonePe / Google Pay' : 'Online'}: {PAYMENT_STATUS[o.payment_status]}</span></p></div>
-        <div className="acts"><a className="b g" href={`/admin/invoice/${o.id}`} target="_blank" rel="noopener">Invoice / print</a></div></div>
+        <div className="acts">
+          {o.invoice_number ? <>
+            <a className="b g" href={`/admin/invoice/${o.id}`} target="_blank" rel="noopener">Invoice {o.invoice_number}</a>
+            <a className="b g" href={`/api/invoice/${o.number}?dl=1`}>Download PDF</a>
+          </> : <span className="muted" title="Online and UPI orders get an invoice when the payment is confirmed">No invoice yet</span>}
+        </div></div>
       <div className="grid2">
         <div>
           <section className="card"><h2>Update status</h2>
@@ -46,6 +52,8 @@ export default function OrderDetail() {
             <p className="muted" style={{ marginTop: 10 }}>Then let the customer know:</p>
             <div className="sts">
               <a className="b g s" href={wa(`Hi ${first}, your Shetty’s Homemade Foods order ${o.number} is ${statusName(o.status).toLowerCase()}. Thank you!`)} target="_blank" rel="noopener">WhatsApp status update</a>
+              {o.invoice_number && <a className="b g s" href={wa(`Hi ${first}, here is the invoice ${o.invoice_number} for your Shetty’s Homemade Foods order ${o.number}: ${invLink(o)}`)} target="_blank" rel="noopener">WhatsApp invoice</a>}
+              {o.invoice_number && <button type="button" className="b g s" onClick={async () => { try { await navigator.clipboard.writeText(invLink(o)); toast('Invoice link copied. Only share it with this customer.'); } catch { toast('Couldn’t copy. Long-press the WhatsApp invoice button instead.'); } }}>Copy invoice link</button>}
               <a className="b g s" href={`tel:+91${o.phone}`}>Call {o.phone}</a>
               {o.email && <a className="b g s" href={`mailto:${o.email}?subject=${encodeURIComponent('Your order ' + o.number)}`}>Email</a>}
             </div>

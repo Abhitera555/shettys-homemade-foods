@@ -9,6 +9,8 @@ import { razorpayConfigured } from '@/lib/env';
 import { UpiPay } from '@/components/UpiPay';
 import { upiLinks, upiIdOk } from '@/lib/upi';
 import QRCode from 'qrcode';
+import { ensureInvoiceQuietly } from '@/lib/invoice';
+import { DocIcon } from '@/components/icons';
 
 export const metadata: Metadata = { title: 'Your order', robots: { index: false, follow: false } };
 type P = { params: Promise<{ number: string }>; searchParams: Promise<{ t?: string }> };
@@ -23,7 +25,8 @@ export default async function OrderPage({ params, searchParams }: P) {
   if (!o || !t || o.token !== t) {
     return <main className="wrap" style={{ padding: '40px 20px 60px', maxWidth: 640 }}><h1 className="ph1">Order not found</h1><p className="psub">Use the link from your confirmation, or look up your order with its number and your mobile number.</p><Link className="btn primary" href="/track">Track an order</Link></main>;
   }
-  const s = await getSettings();
+  const [s, invNo] = await Promise.all([getSettings(), ensureInvoiceQuietly(o.id)]);
+  const invQ = `t=${encodeURIComponent(o.token)}`;
   const pending = o.payment_method === 'razorpay' && ['pending', 'failed'].includes(o.payment_status) && o.status !== 'cancelled';
   const upiDue = o.payment_method === 'upi' && ['pending', 'failed'].includes(o.payment_status) && o.status !== 'cancelled';
   const upiCheck = o.payment_method === 'upi' && o.payment_status === 'verifying' && o.status !== 'cancelled';
@@ -60,6 +63,16 @@ export default async function OrderPage({ params, searchParams }: P) {
           <li><span>Delivery</span><span>{Number(o.delivery) ? rupee(o.delivery) : 'Free'}</span></li>
           <li className="tot"><span>Total</span><b>{rupee(o.total)}</b></li>
         </ul>
+        {invNo ? (
+          <div className="invcard">
+            <span className="invcard-ic" aria-hidden="true"><DocIcon /></span>
+            <div className="invcard-t"><b>Your invoice</b><small>{invNo}</small></div>
+            <div className="invcard-acts">
+              <Link className="btn ghost sm" href={`/order/${o.number}/invoice?${invQ}`}>View</Link>
+              <a className="btn primary sm" href={`/api/invoice/${o.number}?${invQ}&dl=1`}>Download PDF</a>
+            </div>
+          </div>
+        ) : !stopped && <p className="psub">Your invoice will appear here once your payment is confirmed.</p>}
         <p className="psub">Delivering to {o.name}, {o.house}, {o.street}{o.landmark ? `, near ${o.landmark}` : ''}, {o.city} {o.pin}, {o.state}.</p>
         <p className="psub">We’ll keep you updated on WhatsApp at {o.phone.replace(/(\d{2})\d{5}(\d{3})/, '$1•••••$2')}. Save this page to check your order any time.</p>
         <div className="ctas"><a className="btn wa" href={wa}>Ask about this order</a><Link className="btn ghost" href="/shop">Keep shopping</Link></div>

@@ -1,3 +1,4 @@
+import { ensureInvoiceQuietly } from '@/lib/invoice';
 import { adminApi } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { ok, fail, body, handle } from '@/lib/http';
@@ -11,7 +12,10 @@ type C = { params: Promise<{ id: string }> };
 
 async function load(id: string) {
   const { data } = await db().from('orders').select('*, items:order_items(*), events:order_events(*), payments:payment_transactions(*)').eq('id', id).maybeSingle();
-  if (data) { data.events.sort((a: any, b: any) => b.created_at.localeCompare(a.created_at)); data.payments.sort((a: any, b: any) => a.created_at.localeCompare(b.created_at)); }
+  if (data) {
+    data.events.sort((a: any, b: any) => b.created_at.localeCompare(a.created_at)); data.payments.sort((a: any, b: any) => a.created_at.localeCompare(b.created_at));
+    data.invoice_number = await ensureInvoiceQuietly(id);
+  }
   return data;
 }
 
@@ -56,6 +60,7 @@ export const POST = handle(async (req, ctx: C) => {
     await db().from('payment_transactions').upsert({ order_id: id, provider: 'upi', kind: 'payment', dedupe_key: 'upi:' + id, provider_payment_id: o.upi_ref || null, amount: o.total, status: 'captured', method: 'upi' }, { onConflict: 'dedupe_key', ignoreDuplicates: true });
     if (o.stock_applied === false) await db().rpc('apply_order_stock', { p_order: id });
     await logEvent(id, 'payment_confirmed', `UPI payment received${o.upi_ref ? ' (reference ' + o.upi_ref + ')' : ''}. Checked by ${a.email}.`, a.email);
+    await ensureInvoiceQuietly(id);
     return ok({ order: await load(id) });
   }
   if (b.action === 'upi_not_received') {

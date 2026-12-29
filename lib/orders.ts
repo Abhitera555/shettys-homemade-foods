@@ -6,6 +6,7 @@ import { env, razorpayConfigured } from './env';
 import { getSettings } from './settings';
 import { phoneOk, phone10, pinOk, emailOk } from './format';
 import { upiReady } from './upi';
+import { ensureInvoiceQuietly } from './invoice';
 
 export type CheckoutInput = {
   items: CartIn;
@@ -106,6 +107,7 @@ export async function createOrder(input: CheckoutInput) {
   if (method === 'cod') {
     await sb.rpc('apply_order_stock', { p_order: order.id });
     await logEvent(order.id, 'order_placed', 'Order placed with cash on delivery.', 'customer');
+    await ensureInvoiceQuietly(order.id);
     return publicResult(order);
   }
 
@@ -136,12 +138,13 @@ export async function confirmPaid(orderId: string, p: { id: string; order_id: st
   if (Math.round(Number(o.total) * 100) !== Math.round(p.amount)) {
     await logEvent(orderId, null, `Paid amount ₹${p.amount / 100} does not match the order total. Please check in Razorpay.`, actor);
   }
-  if (o.payment_status === 'paid') return true;
+  if (o.payment_status === 'paid') { await ensureInvoiceQuietly(orderId); return true; }
   const { data: upd } = await sb.from('orders').update({ payment_status: 'paid', status: 'payment_confirmed', updated_at: new Date().toISOString() })
     .eq('id', orderId).in('payment_status', ['pending', 'failed']).select('id');
   if (upd?.length) {
     await sb.rpc('apply_order_stock', { p_order: orderId });
     await logEvent(orderId, 'payment_confirmed', `Payment received (${p.method || 'online'}, ${p.id}).`, actor);
+    await ensureInvoiceQuietly(orderId);
   }
   return true;
 }

@@ -27,6 +27,15 @@ Stack: Next.js 15 (App Router, TypeScript), Neon Postgres, Vercel Blob (photos/v
 - Sign-in, checkout, contact and tracking are rate-limited.
 - Card details never reach this site.
 
+## Invoices
+
+- One invoice per order, numbered `SHF/<FY>/0001` per Indian financial year (April–March), issued by `issue_invoice()` in the database (no gaps, no duplicates).
+- Issued when: cash on delivery → order placed; Razorpay → payment confirmed; PhonePe / Google Pay → admin taps "Payment received".
+- Each invoice stores a frozen copy of its details (`invoices.data`), so later changes to prices or business details don't alter it.
+- Customer: order page → View / Download PDF (`/order/<no>/invoice?t=<token>`, `/api/invoice/<no>?t=<token>&dl=1`). Admin: order page → Invoice, Download PDF, WhatsApp invoice, Copy invoice link.
+- PDF: `lib/invoicePdf.tsx` (@react-pdf/renderer, Fira Sans for the ₹ sign).
+- FSSAI and GSTIN come from Admin → General settings. With a GSTIN, new invoices become Tax Invoices with HSN codes and a CGST/SGST or IGST summary from each product's GST rate.
+
 ## Read cache
 
 Public pages read products, categories, gallery, testimonials, policy pages, banners and settings through a cache (`lib/cache.ts`).
