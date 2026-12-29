@@ -6,7 +6,7 @@ const nextConfig = {
   poweredByHeader: false,
   // PDF invoices: keep the PDF library out of the bundle and ship its fonts and logo with the function
   serverExternalPackages: ['@react-pdf/renderer'],
-  outputFileTracingIncludes: { '/api/invoice/[number]': ['./assets/fonts/**', './public/img/logo-invoice.png'] },
+  outputFileTracingIncludes: { '/api/invoice/[number]': ['./assets/fonts/**', './public/img/logo-invoice.png', './node_modules/pdfkit/js/**', './node_modules/@react-pdf/pdfkit/**'] },
   async rewrites() {
     return [
       // sample photos from the prototype (Unsplash) and the sample kitchen video (Mixkit)
